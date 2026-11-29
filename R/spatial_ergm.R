@@ -366,9 +366,9 @@ if (sys.nframe() == 5) {
   fit_spatial_ergm(
     example_network,
     "lat",
-    "long"
+    "long",
+    pred = "site"
   ) |>
-    predict_spatial_ergm(N = 100) |>
-    plot_spatial_ergm() |>
+    ergm_pairwise("site") |>
     print()
 }
