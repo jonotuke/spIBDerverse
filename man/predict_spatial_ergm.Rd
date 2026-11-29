@@ -25,6 +25,12 @@ tibble of predicted values
 \description{
 Predicts probability for an edge for given distances
 }
+\details{
+Categorical predictors are labelled according to the term they
+were fitted with. \code{nodemix()} gives one prediction per observed level pair
+(e.g. \code{"A/B"}), \code{nodematch(diff = TRUE)} gives one per level plus
+\code{"different"}, and \code{nodematch()} gives \code{"same"} and \code{"different"}.
+}
 \examples{
 fit_spatial_ergm(example_network, "lat", "long", "site") |>
  predict_spatial_ergm(N = 100)

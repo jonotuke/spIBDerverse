@@ -108,6 +108,11 @@ fit_spatial_ergm <- function(g, lat, long, pred = "none") {
 #' nodes' attribute values, so the sequence runs from the smallest to the
 #' largest observed sum and is returned in a column named `<attribute>_sum`.
 #'
+#' @details Categorical predictors are labelled according to the term they
+#' were fitted with. `nodemix()` gives one prediction per observed level pair
+#' (e.g. `"A/B"`), `nodematch(diff = TRUE)` gives one per level plus
+#' `"different"`, and `nodematch()` gives `"same"` and `"different"`.
+#'
 #' @returns tibble of predicted values
 #'
 #' @export
@@ -184,15 +189,28 @@ predict_spatial_ergm <- function(
   )
 
   if (length(cat_preds) > 0) {
-    # Produce variable levels for combined matrix terms
+    # Produce a label for each dyad. The labels depend on how the predictor
+    # entered the model:
+    #   nodemix                 -> every level pair, e.g. "A/B"
+    #   nodematch(diff = TRUE)  -> the shared level ("A", "B", ...) or
+    #                              "different"
+    #   nodematch(diff = FALSE) -> "same" or "different"
+    # Dyads with the same label have identical model terms, so the
+    # `distinct()` below collapses them to one prediction per label.
     labels <- purrr::map(
       .x = purrr::set_names(cat_preds),
       .f = function(a) {
-        v <- network::get.vertex.attribute(x = g, attrname = a)
-        paste(
-          pmin(v[X$tail], v[X$head]),
-          pmax(v[X$tail], v[X$head]),
-          sep = "/"
+        v <- as.character(network::get.vertex.attribute(x = g, attrname = a))
+        v_tail <- v[X$tail]
+        v_head <- v[X$head]
+        same <- v_tail == v_head
+        term_type <- categorical_term_type(names(theta), a)
+
+        switch(
+          term_type,
+          match = ifelse(same, "match", "not-match"),
+          match_diff = ifelse(same, v_tail, "not-match"),
+          paste(pmin(v_tail, v_head), pmax(v_tail, v_head), sep = "/")
         )
       }
     ) |>
@@ -250,6 +268,33 @@ predict_spatial_ergm <- function(
       lower,
       upper
     )
+}
+
+#' Work out how a categorical predictor entered an ERGM
+#'
+#' Uses the coefficient names ergm produces: `nodematch.<attr>` for
+#' `nodematch()`, `nodematch.<attr>.<level>` for `nodematch(diff = TRUE)`
+#' and `mix.<attr>.<level>.<level>` for `nodemix()`.
+#'
+#' @param coef_names names of the model coefficients
+#' @param attr vertex attribute name
+#'
+#' @returns one of "match", "match_diff", "mix"
+#' @noRd
+categorical_term_type <- function(coef_names, attr) {
+  if (any(startsWith(coef_names, paste0("mix.", attr, ".")))) {
+    return("mix")
+  }
+  # Check the exact name first so attribute names containing dots are
+  # not mistaken for diff = TRUE terms
+  if (any(coef_names == paste0("nodematch.", attr))) {
+    return("match")
+  }
+  if (any(startsWith(coef_names, paste0("nodematch.", attr, ".")))) {
+    return("match_diff")
+  }
+  # Fallback: label every observed level pair
+  "mix"
 }
 
 #' plot spatial ergm
@@ -369,6 +414,7 @@ if (sys.nframe() == 5) {
     "long",
     pred = "site"
   ) |>
-    ergm_pairwise("site") |>
+    predict_spatial_ergm(N = 10) |>
+    plot_spatial_ergm() |>
     print()
 }
