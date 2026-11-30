@@ -162,7 +162,12 @@ matched against. Defaults to <code>label</code>.</p></dd>
 
 
 <dt id="arg-label-col">label_col<a class="anchor" aria-label="anchor" href="#arg-label-col"></a></dt>
-<dd><p>Colour of label</p></dd>
+<dd><p>Label colour: <code>"adaptive"</code> picks black or white per node
+for contrast against its fill (black when <code>fill</code> isn't mapped), or any
+fixed colour such as <code>"black"</code> or <code>"white"</code>. The adaptive choice uses
+APCA contrast, adapted from the internal <code>ideal_fgnd_color()</code> function in
+the gt package (Iannone et al., <a href="https://github.com/rstudio/gt" class="external-link">https://github.com/rstudio/gt</a>, MIT
+licence).</p></dd>
 
 
 <dt id="arg-fill">fill<a class="anchor" aria-label="anchor" href="#arg-fill"></a></dt>

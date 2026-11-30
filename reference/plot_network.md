@@ -122,7 +122,12 @@ plot_network(
 
 - label_col:
 
-  Colour of label
+  Label colour: `"adaptive"` picks black or white per node for contrast
+  against its fill (black when `fill` isn't mapped), or any fixed colour
+  such as `"black"` or `"white"`. The adaptive choice uses APCA
+  contrast, adapted from the internal `ideal_fgnd_color()` function in
+  the gt package (Iannone et al., <https://github.com/rstudio/gt>, MIT
+  licence).
 
 - fill:
 
