@@ -494,11 +494,13 @@ plot_cluster_hc <- function(g, cluster = ".louvain", pred, no_dis = FALSE) {
 
   checkmate::assert_names(names(vertices), must.include = pred)
 
-  if (any(is.character(vertices[[pred]]))) {
+  if (is.character(vertices[[pred]]) || is.factor(vertices[[pred]])) {
     tab <- table(vertices[[cluster]], vertices[[pred]])
     fit_ca <- FactoMineR::CA(X = tab, graph = FALSE)
-    k <- min(5, base::ncol(fit_ca$row$coord))
-    coords <- fit_ca$row$coord[, 1:k, drop = FALSE]
+    coords <- as.matrix(fit_ca$row$coord)
+    k <- min(5, ncol(coords))
+    coords <- coords[, seq_len(k), drop = FALSE]
+
     d_mat <- stats::dist(x = coords, method = "euclidean")
     hc <- stats::hclust(d = d_mat, method = "ward.D2")
 
@@ -534,5 +536,10 @@ plot_cluster_hc <- function(g, cluster = ".louvain", pred, no_dis = FALSE) {
 }
 # DRIVER ----
 if (sys.nframe() == 5) {
-  plot_clustering_confusion(example_network, "site", flip = TRUE) |> print()
+  plot_cluster_hc(
+    example_network,
+    cluster = ".louvain",
+    "genetic_sex"
+  ) |>
+    print()
 }

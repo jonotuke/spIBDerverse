@@ -69,14 +69,19 @@ clusteringOutput <- function(id) {
     DT::dataTableOutput(
       shiny::NS(id, "tab")
     ),
+    shiny::h1("Clusters versus predictor"),
     shiny::plotOutput(
       shiny::NS(id, "conf_mat")
     ),
     shiny::actionButton(shiny::NS(id, "save_conf"), "Set as export plot"),
+    shiny::h1("Tree plot"),
     shiny::plotOutput(
-      shiny::NS(id, "ca_plot")
+      shiny::NS(id, "tree_plot")
     ),
-    shiny::actionButton(shiny::NS(id, "save_ca_plot"), "Set as export plot")
+    shiny::actionButton(shiny::NS(id, "save_tree_plot"), "Set as export plot"),
+    shiny::h1("Correspondence Analysis (CA) plot"),
+    shiny::plotOutput(shiny::NS(id, "ca_plot")),
+    shiny::actionButton(shiny::NS(id, "save_ca_plot"), "Set as export plot"),
   )
 }
 #' cluster server
@@ -124,14 +129,12 @@ clusteringServer <- function(id, r) {
         }
       )
     })
-    shiny::observeEvent(input$save_conf, {
-      r$export <- conf_mat
+
+    output$tree_plot <- shiny::renderPlot({
+      tree_plot()
     })
 
-    output$ca_plot <- shiny::renderPlot({
-      ca_plot()
-    })
-    ca_plot <- shiny::reactive({
+    tree_plot <- shiny::reactive({
       shiny::req(input$pred != "none")
       tryCatch(
         plot_cluster_hc(
@@ -144,6 +147,32 @@ clusteringServer <- function(id, r) {
           shiny::validate(shiny::need(FALSE, conditionMessage(e)))
         }
       )
+    })
+
+    output$ca_plot <- shiny::renderPlot({
+      ca_plot()
+    })
+    ca_plot <- shiny::reactive({
+      shiny::req(input$pred != "none")
+      tryCatch(
+        plot_ca_clusters(
+          g = r$network(),
+          pred = input$pred,
+          cluster = input$cluster,
+          no_dis = input$no_dis
+        ),
+        error = function(e) {
+          shiny::validate(shiny::need(FALSE, conditionMessage(e)))
+        }
+      )
+    })
+
+    # EXPORT FIGS ----
+    shiny::observeEvent(input$save_tree_plot, {
+      r$export <- tree_plot
+    })
+    shiny::observeEvent(input$save_conf, {
+      r$export <- conf_mat
     })
     shiny::observeEvent(input$save_ca_plot, {
       r$export <- ca_plot
@@ -187,5 +216,5 @@ clusteringApp <- function(network_input) {
 }
 
 if (sys.nframe() == 5) {
-  clusteringApp(example_network_2) |> print()
+  clusteringApp(example_network) |> print()
 }
