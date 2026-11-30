@@ -1,42 +1,56 @@
 leafletInput <- function(id, all_vars) {
   shiny::tagList(
-    shiny::selectInput(
-      shiny::NS(id, "lat"),
-      label = "Choose latitude column",
-      choices = c("none", all_vars),
-      selected = "none"
-    ),
-    shiny::selectInput(
-      shiny::NS(id, "lon"),
-      label = "Choose longitude column",
-      choices = c("none", all_vars),
-      selected = "none"
-    ),
-    shiny::selectInput(
-      shiny::NS(id, "leaflet_col"),
-      label = "Choose node colour column",
-      choices = c("none", all_vars),
-      selected = "none"
-    ),
-    shiny::checkboxGroupInput(
-      shiny::NS(id, "label"),
-      label = "Choose node label column",
-      choices = all_vars
-    ),
-    shiny::checkboxInput(
-      shiny::NS(id, "keep_names"),
-      label = "Keep names in label",
-      value = TRUE
-    ),
-    shiny::radioButtons(
-      shiny::NS(id, "tile"),
-      "Choose background map",
-      choices = c(
-        "Default",
-        "Terrain",
-        "Background"
+    bslib::accordion(
+      bslib::accordion_panel(
+        "Latitude/longitude",
+        icon = shiny::icon("location-dot"),
+        shiny::selectInput(
+          shiny::NS(id, "lat"),
+          label = "Latitude variable",
+          choices = c("none", all_vars),
+          selected = "none"
+        ),
+        shiny::selectInput(
+          shiny::NS(id, "lon"),
+          label = "Longitude variable",
+          choices = c("none", all_vars),
+          selected = "none"
+        )
       ),
-      selected = "Default"
+      bslib::accordion_panel(
+        "Nodes",
+        icon = shiny::icon("circle"),
+        shiny::selectInput(
+          shiny::NS(id, "leaflet_col"),
+          label = "Node colour variable",
+          choices = c("none", all_vars),
+          selected = "none"
+        ),
+        shiny::checkboxGroupInput(
+          shiny::NS(id, "label"),
+          label = "Node label variable",
+          choices = all_vars
+        ),
+        shiny::checkboxInput(
+          shiny::NS(id, "keep_names"),
+          label = "Keep names in label",
+          value = TRUE
+        )
+      ),
+      bslib::accordion_panel(
+        "Background",
+        icon = shiny::icon("map"),
+        shiny::selectInput(
+          shiny::NS(id, "tile"),
+          "Background map",
+          choices = c(
+            "Default",
+            "Terrain",
+            "Background"
+          ),
+          selected = "Default"
+        )
+      )
     )
   )
 }
