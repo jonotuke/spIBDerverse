@@ -76,12 +76,12 @@ legend_title_input <- function(id, what) {
     id,
     label = stringr::str_glue("{stringr::str_to_sentence(what)} legend title"),
     value = "",
-    placeholder = stringr::str_glue("Defaults to the {what} column name")
+    placeholder = stringr::str_glue("Defaults to the {what} variable name")
   ) |>
     hover_tooltip(
       stringr::str_glue(
         "Text shown as the title of the {what} legend. ",
-        "Leave blank to use the column name."
+        "Leave blank to use the variable name."
       )
     )
 }
@@ -132,7 +132,7 @@ network_ui <- function(
       if (show_layout) {
         shiny::selectInput(
           ns("layout"),
-          label = "Choose node layout",
+          label = "Node layout",
           choices = c(
             "Nicely" = "nicely",
             "Circle" = "circle",
@@ -146,7 +146,7 @@ network_ui <- function(
         )
       },
       shiny::hr(),
-      var_select(ns("fill"), "Choose node fill column", all_vars),
+      var_select(ns("fill"), "Node fill variable", all_vars),
       shiny::selectInput(
         ns("fill_pal"),
         label = "Fill palette",
@@ -157,7 +157,7 @@ network_ui <- function(
       shiny::hr(),
       var_select(
         ns("outline_col"),
-        "Choose node outline colour column",
+        "Node outline colour variable",
         all_vars
       ),
       shiny::selectInput(
@@ -176,11 +176,11 @@ network_ui <- function(
         step = 1
       ),
       shiny::hr(),
-      var_select(ns("shape"), "Choose node shape column", cat_vars),
+      var_select(ns("shape"), "Node shape variable", cat_vars),
       legend_title_input(ns("shape_label"), "shape"),
       legend_show_input(ns("shape_legend"), "shape"),
       shiny::hr(),
-      var_select(ns("size"), "Choose node size column", all_vars),
+      var_select(ns("size"), "Node size variable", all_vars),
       legend_title_input(ns("size_label"), "size"),
       legend_show_input(ns("size_legend"), "size"),
       shinyWidgets::numericRangeInput(
@@ -190,13 +190,13 @@ network_ui <- function(
         value = c(1, 20)
       ),
       shiny::hr(),
-      var_select(ns("alpha"), "Choose node alpha", num_vars),
+      var_select(ns("alpha"), "Node alpha variable", num_vars),
       legend_title_input(ns("alpha_label"), "alpha"),
       legend_show_input(ns("alpha_legend"), "alpha"),
       shiny::hr(),
       shiny::radioButtons(
         ns("connected"),
-        label = "Unconnected nodes",
+        label = "Unconnected node visualisation",
         choices = c("Show", "Grey out", "Hide"),
         selected = "Show"
       ) |>
@@ -209,7 +209,7 @@ network_ui <- function(
     Edges = bslib::accordion_panel(
       "Edges",
       icon = shiny::icon("arrows-left-right"),
-      var_select(ns("edge"), "Choose edge column", edge_vars),
+      var_select(ns("edge"), "Edge variable", edge_vars),
       legend_title_input(ns("edge_label"), "edge"),
       shiny::checkboxInput(
         ns("edge_legend"),
@@ -219,11 +219,20 @@ network_ui <- function(
       shiny::selectInput(
         ns("edge_trans"),
         label = "Edge Transformation",
-        choices = c("None" = "identity", "Log10" = "log10"),
+        choices = c(
+          "None" = "identity",
+          "Log2" = "log2",
+          "Log10" = "log10",
+          "Ln" = "log",
+          "1/x" = "reciprocal",
+          "Sqrt" = "sqrt",
+          "Arcsin-sqrt" = "asn"
+        ),
         selected = "identity"
       ) |>
         hover_tooltip(
-          "Method to scale the edge values and legend. Either \"None\" or a \"log10\" transformation."
+          "Method to scale the edge values and legend. 
+          Either None, log2, log10, ln, 1/x, sqrt, z-score or a arcsin transformation."
         )
     ),
 
@@ -231,7 +240,7 @@ network_ui <- function(
     Labels = bslib::accordion_panel(
       "Labels",
       icon = shiny::icon("tag"),
-      var_select(ns("label"), "Label variable", label_vars),
+      var_select(ns("label"), "Label text variable", label_vars),
       shiny::numericInput(
         ns("label_size"),
         "Label size",
@@ -239,33 +248,35 @@ network_ui <- function(
         max = 20,
         value = 4
       ),
+
+      var_select(
+        ns("label_filter"),
+        "Label filter variable",
+        label_vars
+      ) |>
+        hover_tooltip("Variable used to filter label text"),
+      shiny::textInput(ns("label_inc"), "Label inclusion string"),
+      shiny::textInput(ns("label_exc"), "Label exclusion string"),
       shiny::radioButtons(
         ns("label_col"),
         label = "Label colour",
         choices = c("black", "white", "adaptive"),
         selected = "black"
-      ),
-      var_select(
-        ns("label_filter"),
-        "Variable to filter labels on",
-        label_vars
-      ),
-      shiny::textInput(ns("label_inc"), "Labels to include"),
-      shiny::textInput(ns("label_exc"), "Labels to exclude")
+      )
     ),
 
     # LOCATION ----
     Location = bslib::accordion_panel(
       "Location",
       icon = shiny::icon("location-dot"),
-      var_select(ns("lat"), "Choose latitude column", all_vars),
-      var_select(ns("lon"), "Choose longitude column", all_vars),
-      shiny::numericInput(
+      var_select(ns("lat"), "Latitude variable", all_vars),
+      var_select(ns("lon"), "Longitude variable", all_vars),
+      shinyWidgets::numericRangeInput(
         ns("jitter"),
-        label = "Add jitter to nodes",
-        min = 0,
-        step = 0.01,
-        value = 0
+        "Node position jitter",
+        value = c(0, 0),
+        separator = "x|y",
+        min = 0
       ) |>
         hover_tooltip(paste(
           "Moves each node by a small random amount (in degrees) so that",

@@ -11,7 +11,7 @@ plot_network(
   layout = "nicely",
   lat = "none",
   long = "none",
-  jitter = 0,
+  jitter = c(0, 0),
   edge = "none",
   edge_legend = TRUE,
   edge_trans = "identity",

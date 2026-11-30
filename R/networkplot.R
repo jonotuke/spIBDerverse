@@ -311,7 +311,7 @@ plot_network <- function(
   layout = "nicely",
   lat = "none",
   long = "none",
-  jitter = 0,
+  jitter = c(0, 0),
   edge = "none",
   edge_legend = TRUE,
   edge_trans = "identity",
@@ -382,17 +382,11 @@ plot_network <- function(
       stop("`lat`/`long` contain missing or non-numeric values.", call. = FALSE)
     }
     # JITTER ----
-    # Shift node positions (edges follow, as they are built from `coords`).
-    # Uses the seed set at the top of the function, so it is reproducible.
-    if (
-      !is.numeric(jitter) || length(jitter) != 1 || is.na(jitter) || jitter < 0
-    ) {
-      stop("`jitter` must be a single non-negative number.", call. = FALSE)
-    }
-    if (jitter > 0) {
+    checkmate::assertNumeric(jitter, lower = 0, len = 2)
+    if (any(jitter > 0)) {
       n <- nrow(coords)
-      coords[, 1] <- coords[, 1] + stats::runif(n, -jitter, jitter)
-      coords[, 2] <- coords[, 2] + stats::runif(n, -jitter, jitter)
+      coords[, 1] <- coords[, 1] + stats::runif(n, -jitter[1], jitter[1])
+      coords[, 2] <- coords[, 2] + stats::runif(n, -jitter[2], jitter[2])
     }
     df <- ggnetwork::ggnetwork(g, layout = coords, scale = FALSE)
     coord_layer <- ggplot2::coord_quickmap()
