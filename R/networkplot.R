@@ -177,6 +177,75 @@ check_columns <- function(df, cols) {
   }
 }
 
+#' Pick black or white text for a background colour
+#'
+#' Picks whichever of `dark` or `light` gives the larger APCA (Accessible
+#' Perceptual Contrast Algorithm) contrast against each fill colour. Any alpha
+#' channel in the fill is ignored, and NA fills are treated as white.
+#'
+#' This is a port of the internal `ideal_fgnd_color()` function in gt
+#' (`algo = "apca"`), with its helpers `get_contrast_ratio()`,
+#' `get_ratio_apca()` and `get_relative_luminance_apca()`, and gt's APCA
+#' coefficients (SAPC APCA Beta 0.0.98G-4g, Oct 1, 2021). Adapted from
+#' `R/data_color.R` and `R/utils_color_contrast.R` in gt version 1.4.0.9000
+#' (commit 76f9ba1), <https://github.com/rstudio/gt>. gt is
+#' Copyright (c) 2018-2026 Posit Software, PBC, MIT licence.
+#'
+#' @param fill vector of colours (names or hex)
+#' @param dark,light text colours to choose between
+#'
+#' @returns character vector the same length as `fill`
+#' @noRd
+contrast_text_col <- function(fill, dark = "black", light = "white") {
+  fill[is.na(fill)] <- "white"
+
+  # APCA coefficients, as used in gt
+  co <- list(
+    mainTRC = 2.4,
+    sRco = 0.2126729,
+    sGco = 0.7151522,
+    sBco = 0.0721750,
+    normBG = 0.56,
+    normTXT = 0.57,
+    revTXT = 0.62,
+    revBG = 0.65,
+    blkThrs = 0.022,
+    blkClmp = 1.414,
+    scaleBoW = 1.14,
+    scaleWoB = 1.14,
+    loBoWoffset = 0.027,
+    deltaYmin = 0.0005
+  )
+
+  # Relative luminance (gt's get_relative_luminance_apca())
+  luminance <- function(col) {
+    rgb <- t(grDevices::col2rgb(col)) / 255
+    rgb[] <- rgb^co$mainTRC
+    y <- as.numeric(rgb %*% c(co$sRco, co$sGco, co$sBco))
+    clamp <- y <= co$blkThrs
+    y[clamp] <- (co$blkThrs - y[clamp])^co$blkClmp + y[clamp]
+    y
+  }
+
+  # Lc contrast of text on background (gt's get_ratio_apca())
+  apca_lc <- function(txt, bgrnd) {
+    ratio <- (bgrnd^co$normBG - txt^co$normTXT) * co$scaleBoW
+    ratio <- ifelse(ratio < 0.1, 0, ratio - co$loBoWoffset)
+    rev <- bgrnd <= txt
+    ratio[rev] <- (bgrnd[rev]^co$revBG - txt[rev]^co$revTXT) * co$scaleWoB
+    ratio[rev] <- ifelse(ratio[rev] > -0.1, 0, ratio[rev] + co$loBoWoffset)
+    ratio[abs(bgrnd - txt) < co$deltaYmin] <- 0
+    ratio * 100
+  }
+
+  n <- length(fill)
+  bg_lum <- luminance(fill)
+  contrast_dark <- apca_lc(txt = rep_len(luminance(dark), n), bgrnd = bg_lum)
+  contrast_light <- apca_lc(txt = rep_len(luminance(light), n), bgrnd = bg_lum)
+
+  ifelse(abs(contrast_dark) >= abs(contrast_light), dark, light)
+}
+
 # PLOT ----
 #' Plot a network
 #'
@@ -203,7 +272,12 @@ check_columns <- function(df, cols) {
 #' @param label_size Label text size.
 #' @param label_inc Regular expression; only labels matching it are shown.
 #' @param label_exc Regular expression; labels matching it are hidden.
-#' @param label_col Colour of label
+#' @param label_col Label colour: `"adaptive"` picks black or white per node
+#'   for contrast against its fill (black when `fill` isn't mapped), or any
+#'   fixed colour such as `"black"` or `"white"`. The adaptive choice uses
+#'   APCA contrast, adapted from the internal `ideal_fgnd_color()` function in
+#'   the gt package (Iannone et al., <https://github.com/rstudio/gt>, MIT
+#'   licence).
 #' @param fill Vertex attribute mapped to node fill.
 #' @param fill_label,outline_label,shape_label,size_label,alpha_label Legend
 #'   labels
@@ -310,8 +384,9 @@ plot_network <- function(
     # JITTER ----
     # Shift node positions (edges follow, as they are built from `coords`).
     # Uses the seed set at the top of the function, so it is reproducible.
-    if (!is.numeric(jitter) || length(jitter) != 1 || is.na(jitter) ||
-      jitter < 0) {
+    if (
+      !is.numeric(jitter) || length(jitter) != 1 || is.na(jitter) || jitter < 0
+    ) {
       stop("`jitter` must be a single non-negative number.", call. = FALSE)
     }
     if (jitter > 0) {
@@ -319,7 +394,7 @@ plot_network <- function(
       coords[, 1] <- coords[, 1] + stats::runif(n, -jitter, jitter)
       coords[, 2] <- coords[, 2] + stats::runif(n, -jitter, jitter)
     }
-    df <-ggnetwork::ggnetwork(g, layout = coords, scale = FALSE)
+    df <- ggnetwork::ggnetwork(g, layout = coords, scale = FALSE)
     coord_layer <- ggplot2::coord_quickmap()
   }
 
@@ -536,12 +611,37 @@ plot_network <- function(
       labels[drop %in% TRUE] <- NA
     }
     df$.label <- labels
-    label_layer <- ggnetwork::geom_nodetext(
-      ggplot2::aes(label = .data$.label, alpha = .data$.alpha),
-      colour = label_col,
-      size = label_size,
-      na.rm = TRUE
-    )
+
+    adaptive <- identical(label_col, "adaptive")
+    if (adaptive && !is_none(fill)) {
+      # Map fill so the text layer gets the same scaled fill colours as the
+      # nodes; after_scale() sees aesthetic names, so it's `fill` here, not
+      # the attribute name. geom_text doesn't draw fill, which can trigger an
+      # "Ignoring unknown aesthetics" warning, so it is suppressed.
+      label_layer <- suppressWarnings(
+        ggnetwork::geom_nodetext(
+          ggplot2::aes(
+            label = .data$.label,
+            alpha = .data$.alpha,
+            fill = .data[[fill]],
+            colour = ggplot2::after_scale(contrast_text_col(fill))
+          ),
+          size = label_size,
+          na.rm = TRUE,
+          show.legend = FALSE
+        )
+      )
+    } else {
+      # Fixed colour; "adaptive" with no fill mapped means white nodes, so
+      # black text.
+      label_layer <- ggnetwork::geom_nodetext(
+        ggplot2::aes(label = .data$.label, alpha = .data$.alpha),
+        colour = if (adaptive) "black" else label_col,
+        size = label_size,
+        na.rm = TRUE,
+        show.legend = FALSE
+      )
+    }
   }
 
   # LEGEND KEYS ----
@@ -636,8 +736,8 @@ plot_network <- function(
 if (sys.nframe() == 5) {
   plot_network(
     example_network,
-    size = "site",
     fill = "site",
+    label = "site",
     node_size = c(1, 10)
   ) |>
     print()
