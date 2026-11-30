@@ -23,7 +23,7 @@ prunerInput <- function(id, all_vars, edge_vars) {
     shiny::uiOutput(ns("node_cutoffs")),
     shiny::selectizeInput(
       ns("edge_columns"),
-      "Choose edge attributes to filer on",
+      "Choose edge attributes to filter on",
       choices = edge_vars,
       multiple = TRUE,
       options = list(
