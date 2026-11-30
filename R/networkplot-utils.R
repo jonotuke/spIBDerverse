@@ -242,7 +242,7 @@ network_ui <- function(
       shiny::radioButtons(
         ns("label_col"),
         label = "Label colour",
-        choices = c("black", "white"),
+        choices = c("black", "white", "adaptive"),
         selected = "black"
       ),
       var_select(
