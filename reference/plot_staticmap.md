@@ -24,6 +24,7 @@ plot_staticmap(
   seed = 2026,
   country_lines = FALSE,
   theme = "minimal",
+  progress = NULL,
   ...
 )
 ```
@@ -86,6 +87,13 @@ plot_staticmap(
   Plot theme: "minimal", "black white", "void", or "blank" (keeps the
   theme from
   [`plot_network()`](https://jonotuke.github.io/spIBDerverse/reference/plot_network.md)).
+
+- progress:
+
+  Optional function called as `progress(value, detail)` while the map is
+  built, with `value` between 0 and 1 and `detail` a short description
+  of the current step. Used by the Shiny module to drive a progress bar;
+  `NULL` (default) reports nothing.
 
 - ...:
 
