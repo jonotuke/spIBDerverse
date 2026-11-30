@@ -125,7 +125,7 @@ network_ui <- function(
       icon = shiny::icon("circle"),
       shiny::checkboxInput(
         ns("internals"),
-        label = "Include centrality and clustering",
+        label = "Include centrality and clustering as variables",
         value = TRUE
       ),
       # Not needed when the nodes are placed by lat/lon (static map)

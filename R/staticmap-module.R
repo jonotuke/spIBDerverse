@@ -2,16 +2,16 @@
 # shared with the network plot module: see network-ui-shared.R.
 
 STADIA_MAPTYPES <- c(
-  "stamen_terrain",
-  "stamen_toner",
-  "stamen_toner_lite",
-  "stamen_watercolor",
-  "stamen_terrain_background",
-  "stamen_toner_background",
-  "stamen_terrain_lines",
-  "stamen_terrain_labels",
-  "stamen_toner_lines",
-  "stamen_toner_labels"
+  "Terrain" = "stamen_terrain",
+  "Toner" = "stamen_toner",
+  "Toner lite" = "stamen_toner_lite",
+  "Watercolor" = "stamen_watercolor",
+  "Terrain background" = "stamen_terrain_background",
+  "Toner background" = "stamen_toner_background",
+  "Terrain lines" = "stamen_terrain_lines",
+  "Terrain labels" = "stamen_terrain_labels",
+  "Toner lines" = "stamen_toner_lines",
+  "Toner labels" = "stamen_toner_labels"
 )
 
 # A usable numericRangeInput value: two non-missing, different numbers.
@@ -50,7 +50,7 @@ staticmapInput <- function(
         icon = shiny::icon("map"),
         shiny::sliderInput(
           ns("zoom"),
-          label = "Map resolution",
+          label = "Map resolution (zoom)",
           min = 0,
           max = 15,
           value = 5,
@@ -70,7 +70,7 @@ staticmapInput <- function(
           hover_tooltip("The type of map that is used in the background."),
         shiny::selectInput(
           ns("theme"),
-          label = "Theme type",
+          label = "Theme",
           choices = c("minimal", "black white", "void")
         ) |>
           hover_tooltip(paste(
@@ -119,7 +119,7 @@ staticmapInput <- function(
         #   )),
         shiny::checkboxInput(
           ns("country_lines"),
-          label = "Add country lines",
+          label = "Add country borders",
           value = TRUE
         )
       )

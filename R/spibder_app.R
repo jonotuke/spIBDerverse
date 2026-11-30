@@ -158,20 +158,20 @@ spibder_app <- function(input_network = NULL) {
             networkplotOutput("networkplot")
           ),
           shiny::tabPanel(
-            title = "Centrality measures",
-            centralityOutput("central")
-          ),
-          shiny::tabPanel(
-            title = "Clustering",
-            clusteringOutput("cluster")
-          ),
-          shiny::tabPanel(
             title = "Dynamic map",
             leafletOutput("leaflet")
           ),
           shiny::tabPanel(
             title = "Static map",
             staticmapOutput("staticmap")
+          ),
+          shiny::tabPanel(
+            title = "Centrality measures",
+            centralityOutput("central")
+          ),
+          shiny::tabPanel(
+            title = "Clustering",
+            clusteringOutput("cluster")
           ),
           shiny::tabPanel(
             title = "Ringbauer matrix",
