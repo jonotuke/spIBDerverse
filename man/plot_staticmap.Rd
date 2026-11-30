@@ -18,6 +18,7 @@ plot_staticmap(
   seed = 2026,
   country_lines = FALSE,
   theme = "minimal",
+  progress = NULL,
   ...
 )
 }
@@ -54,6 +55,11 @@ layer, or give a lines layer by name: \code{"stamen_toner_lines"} or
 
 \item{theme}{Plot theme: "minimal", "black white", "void", or "blank"
 (keeps the theme from \code{plot_network()}).}
+
+\item{progress}{Optional function called as \code{progress(value, detail)} while
+the map is built, with \code{value} between 0 and 1 and \code{detail} a short
+description of the current step. Used by the Shiny module to drive a
+progress bar; \code{NULL} (default) reports nothing.}
 
 \item{...}{Further arguments passed to \code{\link[=plot_network]{plot_network()}}, e.g. \code{fill},
 \code{shape}, \code{edge}, \code{label}, \code{node_size}, \code{pal}.}

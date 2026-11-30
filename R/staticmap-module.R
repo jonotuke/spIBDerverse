@@ -217,19 +217,26 @@ staticmapServer <- function(id, r) {
         )
       )
 
-      rlang::exec(
-        plot_staticmap,
-        g = r$network(),
-        key = input$key,
-        zoom = input$zoom,
-        maptype = input$maptype,
-        lat_range = input$lat_range,
-        lon_range = input$lon_range,
-        theme = input$theme,
-        country_lines = input$country_lines,
-        # passed on to plot_network()
-        !!!network_plot_args(input)
-      )
+      # Progress bar shown while the tiles download; plot_staticmap() reports
+      # each step through the `progress` callback.
+      shiny::withProgress(message = "Drawing map", value = 0, {
+        rlang::exec(
+          plot_staticmap,
+          g = r$network(),
+          key = input$key,
+          zoom = input$zoom,
+          maptype = input$maptype,
+          lat_range = input$lat_range,
+          lon_range = input$lon_range,
+          theme = input$theme,
+          country_lines = input$country_lines,
+          progress = function(value, detail) {
+            shiny::setProgress(value = value, detail = detail)
+          },
+          # passed on to plot_network()
+          !!!network_plot_args(input)
+        )
+      })
     }) |>
       shiny::bindEvent(input$draw)
 

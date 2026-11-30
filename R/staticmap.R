@@ -88,6 +88,21 @@ pad_range <- function(r, pad = 0.05, digits = NULL, limits = c(-Inf, Inf)) {
   c(max(r[1], limits[1]), min(r[2], limits[2]))
 }
 
+# Number of map tiles needed to cover bounding box `bb` at `zoom`, using
+# the standard slippy-map tile scheme. Only used to tell the user how big
+# the download is.
+count_map_tiles <- function(bb, zoom) {
+  n <- 2^zoom
+  lon_to_x <- function(lon) floor((lon + 180) / 360 * n)
+  lat_to_y <- function(lat) {
+    lat <- pmin(pmax(lat, -85.0511), 85.0511) * pi / 180
+    floor((1 - log(tan(lat) + 1 / cos(lat)) / pi) / 2 * n)
+  }
+  x <- pmin(pmax(lon_to_x(c(bb[["left"]], bb[["right"]])), 0), n - 1)
+  y <- pmin(pmax(lat_to_y(c(bb[["bottom"]], bb[["top"]])), 0), n - 1)
+  (abs(diff(x)) + 1) * (abs(diff(y)) + 1)
+}
+
 #' Longitude and latitude extent of a network
 #'
 #' The box plot_staticmap() draws when no ranges are supplied. Used by the
@@ -144,6 +159,10 @@ node_coord_range <- function(
 #'   `"stamen_terrain_lines"`.
 #' @param theme Plot theme: "minimal", "black white", "void", or "blank"
 #'   (keeps the theme from `plot_network()`).
+#' @param progress Optional function called as `progress(value, detail)` while
+#'   the map is built, with `value` between 0 and 1 and `detail` a short
+#'   description of the current step. Used by the Shiny module to drive a
+#'   progress bar; `NULL` (default) reports nothing.
 #' @param ... Further arguments passed to [plot_network()], e.g. `fill`,
 #'   `shape`, `edge`, `label`, `node_size`, `pal`.
 #'
@@ -178,8 +197,13 @@ plot_staticmap <- function(
   seed = 2026,
   country_lines = FALSE,
   theme = "minimal",
+  progress = NULL,
   ...
 ) {
+  report <- function(value, detail) {
+    if (is.function(progress)) progress(value, detail)
+  }
+
   # KEY ----
   if (is_none(key)) {
     message("You need a stadia map key to use this. See https://stadiamaps.com")
@@ -226,16 +250,40 @@ plot_staticmap <- function(
   )
 
   # TILES ----
+  # Downloading is the slow part, so it gets most of the progress bar:
+  # 0.1 -> 0.8, split evenly between the background and any border lines.
   ggmap::register_stadiamaps(key = key, write = FALSE)
+  n_tiles <- count_map_tiles(BB, zoom)
+  n_layers <- if (is.null(country_lines)) 1 else 2
+  step <- 0.7 / n_layers
+
+  report(
+    0.1,
+    sprintf(
+      "Downloading map background (%d tile%s at zoom %d)",
+      n_tiles,
+      if (n_tiles == 1) "" else "s",
+      zoom
+    )
+  )
   tile <- ggmap::get_stadiamap(BB, zoom = zoom, maptype = maptype)
   map_layers <- list(ggmap::inset_ggmap(tile))
 
   if (!is.null(country_lines)) {
+    report(
+      0.1 + step,
+      sprintf(
+        "Downloading country borders (%d tile%s)",
+        n_tiles,
+        if (n_tiles == 1) "" else "s"
+      )
+    )
     lines_tile <- ggmap::get_stadiamap(BB, zoom = zoom, maptype = country_lines)
     map_layers <- c(map_layers, list(ggmap::inset_ggmap(lines_tile)))
   }
 
   # NETWORK ----
+  report(0.8, "Drawing the network")
   p <- plot_network(
     g,
     seed = seed,
@@ -271,5 +319,6 @@ plot_staticmap <- function(
       ggplot2::labs(x = "Longitude", y = "Latitude")
   }
 
+  report(1, "Done")
   p
 }
