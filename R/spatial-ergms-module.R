@@ -42,7 +42,10 @@ spatialergmInput <- function(id, all_vars, cat_vars) {
       value = c(0, 1),
       min = 0,
       step = 1
-    )
+    ),
+    title_input(ns("fill_label"), "Fill legend"),
+    title_input(ns("x_label"), "X-axis label"),
+    title_input(ns("y_label"), "Y-axis label")
   )
 }
 
@@ -50,8 +53,8 @@ spatialergmOutput <- function(id) {
   ns <- shiny::NS(id)
 
   shiny::tagList(
-    shiny::plotOutput(ns("plot"))
-    # shiny::verbatimTextOutput(ns("debug"))
+    shiny::plotOutput(ns("plot")),
+    gt::gt_output(ns("tab"))
   )
 }
 
@@ -66,10 +69,13 @@ spatialergmServer <- function(id, r) {
       shiny::updateSelectInput(session, "pred", choices = all_vars)
     })
 
-    pal_choices <- shiny::reactive({
-      continuous <- input$pred != "none" &&
+    pred_is_numeric <- shiny::reactive({
+      input$pred != "none" &&
         is.numeric(igraph::vertex_attr(r$network(), input$pred))
-      spatialergm_pal_choices(continuous)
+    })
+
+    pal_choices <- shiny::reactive({
+      spatialergm_pal_choices(pred_is_numeric())
     })
 
     shiny::observeEvent(pal_choices(), {
@@ -100,6 +106,14 @@ spatialergmServer <- function(id, r) {
     # Separate from the plot so changing palette doesn't re-predict
     ergm_pred <- shiny::reactive({
       ergm() |> predict_spatial_ergm(N = 100)
+    })
+
+    # Pairwise comparisons only make sense for categorical predictors
+    output$tab <- gt::render_gt({
+      if (input$pred == "none" || pred_is_numeric()) {
+        return(NULL)
+      }
+      ergm_pairwise(ergm(), input$pred)
     })
 
     # Largest distance in the predictions, rounded up to a whole km
@@ -134,7 +148,14 @@ spatialergmServer <- function(id, r) {
         x_lim <- NULL
       }
 
-      ergm_pred() |> plot_spatial_ergm(pal = input$pal, x_lim = x_lim)
+      ergm_pred() |>
+        plot_spatial_ergm(
+          pal = input$pal,
+          x_lim = x_lim,
+          label_fill = input$fill_label,
+          label_x = input$x_label,
+          label_y = input$y_label
+        )
     })
 
     # output$debug <- shiny::renderPrint({
@@ -163,6 +184,14 @@ spatialergmApp <- function(network_input) {
   }
 
   shiny::shinyApp(ui, server)
+}
+title_input <- function(id, label) {
+  shiny::textInput(
+    id,
+    label = label,
+    value = "",
+    placeholder = stringr::str_glue("Use defaults")
+  )
 }
 
 if (sys.nframe() == 5) {

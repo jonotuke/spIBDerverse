@@ -297,6 +297,23 @@ categorical_term_type <- function(coef_names, attr) {
   "mix"
 }
 
+#' Pick a plot label, falling back to a default
+#'
+#' Returns `default` when `label` is `""`, otherwise `label` with any literal
+#' backslash-n (`"\\n"`) turned into a real line break.
+#'
+#' @param label user-supplied label
+#' @param default label to use when `label` is `""`
+#'
+#' @returns a single string
+#' @noRd
+resolve_label <- function(label, default) {
+  if (label == "") {
+    return(default)
+  }
+  stringr::str_replace_all(label, stringr::fixed("\\n"), "\n")
+}
+
 #' plot spatial ergm
 #'
 #' @param spatial_pred predict tibble from spatial ergm
@@ -304,6 +321,9 @@ categorical_term_type <- function(coef_names, attr) {
 #' @param x_lim optional numeric vector of length 2 giving the distance (km)
 #'   limits for the x-axis of the ribbon plot. If `NULL` (default) the full
 #'   range of distances is shown.
+#' @param label_fill legend title
+#' @param label_x x-axis title.
+#' @param label_y y-axis title.
 #'
 #' @returns ggplot
 #'
@@ -318,8 +338,26 @@ categorical_term_type <- function(coef_names, attr) {
 #' ergms |>
 #'  predict_spatial_ergm(N = 100) |>
 #'  plot_spatial_ergm()
-plot_spatial_ergm <- function(spatial_pred, pal = "default", x_lim = NULL) {
+#'
+#' ergms |>
+#'  predict_spatial_ergm(N = 100) |>
+#'  plot_spatial_ergm(
+#'    label_fill = "Time\nperiod",
+#'    label_x = "Distance between\nsites (km)",
+#'    label_y = "Probability of\nconnection"
+#'  )
+plot_spatial_ergm <- function(
+  spatial_pred,
+  pal = "default",
+  x_lim = NULL,
+  label_fill = "",
+  label_x = "",
+  label_y = ""
+) {
   checkmate::assert_numeric(x_lim, len = 2, any.missing = FALSE, null.ok = TRUE)
+  checkmate::assert_string(label_fill)
+  checkmate::assert_string(label_x)
+  checkmate::assert_string(label_y)
 
   fixed_cols <- c("dist", "p", "se_logit", "lower", "upper")
   group_cols <- setdiff(names(spatial_pred), fixed_cols)
@@ -340,15 +378,21 @@ plot_spatial_ergm <- function(spatial_pred, pal = "default", x_lim = NULL) {
       ) +
       ggplot2::geom_tile() +
       ggplot2::theme_bw() +
-      ggplot2::scale_x_continuous(name = "Distance (km)", expand = c(0, 0)) +
-      ggplot2::scale_y_continuous(name = num_cols, expand = c(0, 0))
+      ggplot2::scale_x_continuous(
+        name = resolve_label(label_x, "Distance (km)"),
+        expand = c(0, 0)
+      ) +
+      ggplot2::scale_y_continuous(
+        name = resolve_label(label_y, num_cols),
+        expand = c(0, 0)
+      )
 
     plt <- plt +
       pal_scale(
         "fill",
         pal,
         type = "continuous",
-        name = "Probability of Connectedness"
+        name = resolve_label(label_fill, "Probability of Connectedness")
       )
 
     # Any categorical predictors are shown as facets
@@ -379,6 +423,9 @@ plot_spatial_ergm <- function(spatial_pred, pal = "default", x_lim = NULL) {
     guide <- "none"
   }
 
+  # Legend title: shared by colour and fill so ggplot keeps one legend
+  legend_name <- resolve_label(label_fill, pred)
+
   plt <- spatial_pred |>
     ggplot2::ggplot(
       mapping = ggplot2::aes(
@@ -394,10 +441,20 @@ plot_spatial_ergm <- function(spatial_pred, pal = "default", x_lim = NULL) {
     ) +
     ggplot2::geom_line(linetype = "dashed") +
     ggplot2::theme_bw() +
-    ggplot2::scale_x_continuous(name = "Distance (km)") +
-    ggplot2::scale_y_continuous(name = "Probability of Connectedness") +
-    pal_scale("colour", pal, type = "discrete", name = pred, guide = guide) +
-    pal_scale("fill", pal, type = "discrete", name = pred, guide = guide)
+    ggplot2::scale_x_continuous(
+      name = resolve_label(label_x, "Distance (km)")
+    ) +
+    ggplot2::scale_y_continuous(
+      name = resolve_label(label_y, "Probability of Connectedness")
+    ) +
+    pal_scale(
+      "colour",
+      pal,
+      type = "discrete",
+      name = legend_name,
+      guide = guide
+    ) +
+    pal_scale("fill", pal, type = "discrete", name = legend_name, guide = guide)
 
   # Zoom the x-axis without dropping data, so ribbons/lines aren't clipped
   if (!is.null(x_lim)) {
@@ -407,14 +464,14 @@ plot_spatial_ergm <- function(spatial_pred, pal = "default", x_lim = NULL) {
   plt
 }
 
+
 if (sys.nframe() == 5) {
   fit_spatial_ergm(
     example_network,
     "lat",
     "long",
-    pred = "site"
+    pred = "lat"
   ) |>
-    predict_spatial_ergm(N = 10) |>
-    plot_spatial_ergm() |>
+    ergm_pairwise("lat") |>
     print()
 }
