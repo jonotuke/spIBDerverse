@@ -23,7 +23,7 @@ test_that("predict values", {
   df <- ergm |> predict_spatial_ergm(N = 10)
   expect_equal(
     nrow(df),
-    60
+    20
   )
   expect_equal(
     ncol(df),
@@ -31,7 +31,7 @@ test_that("predict values", {
   )
   expect_equal(
     as.character(df[1, 1]),
-    "A/A"
+    "match"
   )
 })
 

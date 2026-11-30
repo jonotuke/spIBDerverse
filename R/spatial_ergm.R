@@ -108,6 +108,11 @@ fit_spatial_ergm <- function(g, lat, long, pred = "none") {
 #' nodes' attribute values, so the sequence runs from the smallest to the
 #' largest observed sum and is returned in a column named `<attribute>_sum`.
 #'
+#' @details Categorical predictors are labelled according to the term they
+#' were fitted with. `nodemix()` gives one prediction per observed level pair
+#' (e.g. `"A/B"`), `nodematch(diff = TRUE)` gives one per level plus
+#' `"different"`, and `nodematch()` gives `"same"` and `"different"`.
+#'
 #' @returns tibble of predicted values
 #'
 #' @export
@@ -184,15 +189,28 @@ predict_spatial_ergm <- function(
   )
 
   if (length(cat_preds) > 0) {
-    # Produce variable levels for combined matrix terms
+    # Produce a label for each dyad. The labels depend on how the predictor
+    # entered the model:
+    #   nodemix                 -> every level pair, e.g. "A/B"
+    #   nodematch(diff = TRUE)  -> the shared level ("A", "B", ...) or
+    #                              "different"
+    #   nodematch(diff = FALSE) -> "same" or "different"
+    # Dyads with the same label have identical model terms, so the
+    # `distinct()` below collapses them to one prediction per label.
     labels <- purrr::map(
       .x = purrr::set_names(cat_preds),
       .f = function(a) {
-        v <- network::get.vertex.attribute(x = g, attrname = a)
-        paste(
-          pmin(v[X$tail], v[X$head]),
-          pmax(v[X$tail], v[X$head]),
-          sep = "/"
+        v <- as.character(network::get.vertex.attribute(x = g, attrname = a))
+        v_tail <- v[X$tail]
+        v_head <- v[X$head]
+        same <- v_tail == v_head
+        term_type <- categorical_term_type(names(theta), a)
+
+        switch(
+          term_type,
+          match = ifelse(same, "match", "not-match"),
+          match_diff = ifelse(same, v_tail, "not-match"),
+          paste(pmin(v_tail, v_head), pmax(v_tail, v_head), sep = "/")
         )
       }
     ) |>
@@ -252,6 +270,50 @@ predict_spatial_ergm <- function(
     )
 }
 
+#' Work out how a categorical predictor entered an ERGM
+#'
+#' Uses the coefficient names ergm produces: `nodematch.<attr>` for
+#' `nodematch()`, `nodematch.<attr>.<level>` for `nodematch(diff = TRUE)`
+#' and `mix.<attr>.<level>.<level>` for `nodemix()`.
+#'
+#' @param coef_names names of the model coefficients
+#' @param attr vertex attribute name
+#'
+#' @returns one of "match", "match_diff", "mix"
+#' @noRd
+categorical_term_type <- function(coef_names, attr) {
+  if (any(startsWith(coef_names, paste0("mix.", attr, ".")))) {
+    return("mix")
+  }
+  # Check the exact name first so attribute names containing dots are
+  # not mistaken for diff = TRUE terms
+  if (any(coef_names == paste0("nodematch.", attr))) {
+    return("match")
+  }
+  if (any(startsWith(coef_names, paste0("nodematch.", attr, ".")))) {
+    return("match_diff")
+  }
+  # Fallback: label every observed level pair
+  "mix"
+}
+
+#' Pick a plot label, falling back to a default
+#'
+#' Returns `default` when `label` is `""`, otherwise `label` with any literal
+#' backslash-n (`"\\n"`) turned into a real line break.
+#'
+#' @param label user-supplied label
+#' @param default label to use when `label` is `""`
+#'
+#' @returns a single string
+#' @noRd
+resolve_label <- function(label, default) {
+  if (label == "") {
+    return(default)
+  }
+  stringr::str_replace_all(label, stringr::fixed("\\n"), "\n")
+}
+
 #' plot spatial ergm
 #'
 #' @param spatial_pred predict tibble from spatial ergm
@@ -259,6 +321,9 @@ predict_spatial_ergm <- function(
 #' @param x_lim optional numeric vector of length 2 giving the distance (km)
 #'   limits for the x-axis of the ribbon plot. If `NULL` (default) the full
 #'   range of distances is shown.
+#' @param label_fill legend title
+#' @param label_x x-axis title.
+#' @param label_y y-axis title.
 #'
 #' @returns ggplot
 #'
@@ -273,8 +338,26 @@ predict_spatial_ergm <- function(
 #' ergms |>
 #'  predict_spatial_ergm(N = 100) |>
 #'  plot_spatial_ergm()
-plot_spatial_ergm <- function(spatial_pred, pal = "default", x_lim = NULL) {
+#'
+#' ergms |>
+#'  predict_spatial_ergm(N = 100) |>
+#'  plot_spatial_ergm(
+#'    label_fill = "Time\nperiod",
+#'    label_x = "Distance between\nsites (km)",
+#'    label_y = "Probability of\nconnection"
+#'  )
+plot_spatial_ergm <- function(
+  spatial_pred,
+  pal = "default",
+  x_lim = NULL,
+  label_fill = "",
+  label_x = "",
+  label_y = ""
+) {
   checkmate::assert_numeric(x_lim, len = 2, any.missing = FALSE, null.ok = TRUE)
+  checkmate::assert_string(label_fill)
+  checkmate::assert_string(label_x)
+  checkmate::assert_string(label_y)
 
   fixed_cols <- c("dist", "p", "se_logit", "lower", "upper")
   group_cols <- setdiff(names(spatial_pred), fixed_cols)
@@ -295,15 +378,21 @@ plot_spatial_ergm <- function(spatial_pred, pal = "default", x_lim = NULL) {
       ) +
       ggplot2::geom_tile() +
       ggplot2::theme_bw() +
-      ggplot2::scale_x_continuous(name = "Distance (km)", expand = c(0, 0)) +
-      ggplot2::scale_y_continuous(name = num_cols, expand = c(0, 0))
+      ggplot2::scale_x_continuous(
+        name = resolve_label(label_x, "Distance (km)"),
+        expand = c(0, 0)
+      ) +
+      ggplot2::scale_y_continuous(
+        name = resolve_label(label_y, num_cols),
+        expand = c(0, 0)
+      )
 
     plt <- plt +
       pal_scale(
         "fill",
         pal,
         type = "continuous",
-        name = "Probability of Connectedness"
+        name = resolve_label(label_fill, "Probability of Connectedness")
       )
 
     # Any categorical predictors are shown as facets
@@ -334,6 +423,9 @@ plot_spatial_ergm <- function(spatial_pred, pal = "default", x_lim = NULL) {
     guide <- "none"
   }
 
+  # Legend title: shared by colour and fill so ggplot keeps one legend
+  legend_name <- resolve_label(label_fill, pred)
+
   plt <- spatial_pred |>
     ggplot2::ggplot(
       mapping = ggplot2::aes(
@@ -349,10 +441,20 @@ plot_spatial_ergm <- function(spatial_pred, pal = "default", x_lim = NULL) {
     ) +
     ggplot2::geom_line(linetype = "dashed") +
     ggplot2::theme_bw() +
-    ggplot2::scale_x_continuous(name = "Distance (km)") +
-    ggplot2::scale_y_continuous(name = "Probability of Connectedness") +
-    pal_scale("colour", pal, type = "discrete", name = pred, guide = guide) +
-    pal_scale("fill", pal, type = "discrete", name = pred, guide = guide)
+    ggplot2::scale_x_continuous(
+      name = resolve_label(label_x, "Distance (km)")
+    ) +
+    ggplot2::scale_y_continuous(
+      name = resolve_label(label_y, "Probability of Connectedness")
+    ) +
+    pal_scale(
+      "colour",
+      pal,
+      type = "discrete",
+      name = legend_name,
+      guide = guide
+    ) +
+    pal_scale("fill", pal, type = "discrete", name = legend_name, guide = guide)
 
   # Zoom the x-axis without dropping data, so ribbons/lines aren't clipped
   if (!is.null(x_lim)) {
@@ -362,13 +464,14 @@ plot_spatial_ergm <- function(spatial_pred, pal = "default", x_lim = NULL) {
   plt
 }
 
+
 if (sys.nframe() == 5) {
   fit_spatial_ergm(
     example_network,
     "lat",
     "long",
-    pred = "site"
+    pred = "lat"
   ) |>
-    ergm_pairwise("site") |>
+    ergm_pairwise("lat") |>
     print()
 }
