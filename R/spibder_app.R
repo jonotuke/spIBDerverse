@@ -108,12 +108,12 @@ spibder_app <- function(input_network = NULL) {
             icon = shiny::icon("file-export"),
             shiny::downloadButton(
               outputId = "save-state",
-              label = "Save state",
+              label = "Save analysis state",
               icon = shiny::icon("download")
             ),
             shiny::fileInput(
               "load-state",
-              "Load state",
+              "Load analysis state",
               accept = c(".json", ".zip")
             ),
             shiny::hr(),

@@ -5,7 +5,7 @@ dataWizardInput <- function(id) {
   shiny::tagList(
     shiny::radioButtons(
       ns("data_type"),
-      "Type of data",
+      "Data Input",
       choices = c(
         "Loader module" = "loader",
         "Load example data" = "example"
@@ -122,8 +122,4 @@ dataWizardApp <- function() {
     dataWizardServer("dataWizard", r = r)
   }
   shiny::shinyApp(ui, server)
-}
-
-if (sys.nframe() == 5) {
-  dataWizardApp() |> print()
 }

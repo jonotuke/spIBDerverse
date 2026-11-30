@@ -87,7 +87,12 @@ matched against. Defaults to \code{label}.}
 
 \item{label_exc}{Regular expression; labels matching it are hidden.}
 
-\item{label_col}{Colour of label}
+\item{label_col}{Label colour: \code{"adaptive"} picks black or white per node
+for contrast against its fill (black when \code{fill} isn't mapped), or any
+fixed colour such as \code{"black"} or \code{"white"}. The adaptive choice uses
+APCA contrast, adapted from the internal \code{ideal_fgnd_color()} function in
+the gt package (Iannone et al., \url{https://github.com/rstudio/gt}, MIT
+licence).}
 
 \item{fill}{Vertex attribute mapped to node fill.}
 

@@ -3,36 +3,48 @@ loaderInput <- function(id) {
   shiny::tagList(
     shiny::fileInput(
       ns("edge_file"),
-      "Upload an edge file"
+      "Edge file"
     ),
     shiny::fileInput(
       ns("node_file"),
-      "Upload a node file"
+      "Node file"
     ),
     shiny::numericInput(
       inputId = ns("crawl_length"),
-      label = "SpIBDer-crawl length",
+      label = "Crawl length",
       min = 0,
       max = 20,
       value = 0,
       step = 1
-    ),
+    ) |>
+      hover_tooltip(
+        "Maximum number of node jumps separating seed 
+        set from new related set"
+      ),
     shiny::checkboxGroupInput(
       ns("crawl_keep"),
-      "Choose crawl levels to keep",
+      "Levels to keep",
       choices = c("seed", "crawl", "outside"),
       selected = "seed"
-    ),
+    ) |>
+      hover_tooltip(
+        "Which subsets of individuals to 
+    retain in the network for analysis"
+      ),
     shiny::selectizeInput(
       ns("edge_columns"),
-      "Choose edge attributes to define an edge",
+      "Define edge",
       choices = NULL,
       multiple = TRUE,
       options = list(
         placeholder = "None",
         plugins = list("remove_button")
       )
-    ),
+    ) |>
+      hover_tooltip(
+        "Choose edge attribute(s) to define 
+    when an edge is present or not"
+      ),
     shiny::uiOutput(ns("edge_cutoffs"))
   )
 }
@@ -252,8 +264,4 @@ loaderApp <- function() {
     old <- options(shiny.maxRequestSize = Inf)
     shiny::onStop(function() options(old))
   })
-}
-
-if (sys.nframe() == 5) {
-  loaderApp() |> print()
 }
