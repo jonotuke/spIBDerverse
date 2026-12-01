@@ -44,6 +44,14 @@ add_clustering <- function(g, weight = "wij", max_nodes = 500) {
     "Lw",
     igraph::cluster_louvain(g, weights = w)
   )
+  igraph::V(g)$.leiden <- label_clusters(
+    "Lei",
+    igraph::cluster_leiden(g, objective_function = "modularity")
+  )
+  igraph::V(g)$.leiden_weighted <- label_clusters(
+    "LeiW",
+    igraph::cluster_leiden(g, weights = w, objective_function = "modularity")
+  )
   if (n_nodes > max_nodes) {
     igraph::V(g)$.eigen <- rep(NA, n_nodes)
   } else {
@@ -181,6 +189,11 @@ plot_clustering_confusion <- function(
     df <- df |> dplyr::filter(.data[[cluster]] != "Disconnected")
   }
   if (!is.character(df[[pred]]) && !is.factor(df[[pred]])) {
+    # Order clusters on the x-axis as they appear in plot_cluster_hc()
+    tree_order <- cluster_tree_order(df, cluster, pred)
+    if (!is.null(tree_order)) {
+      df[[cluster]] <- factor(df[[cluster]], levels = tree_order)
+    }
     p <- df |>
       ggplot2::ggplot(
         ggplot2::aes(
@@ -494,31 +507,8 @@ plot_cluster_hc <- function(g, cluster = ".louvain", pred, no_dis = FALSE) {
 
   checkmate::assert_names(names(vertices), must.include = pred)
 
-  if (is.character(vertices[[pred]]) || is.factor(vertices[[pred]])) {
-    tab <- table(vertices[[cluster]], vertices[[pred]])
-    fit_ca <- FactoMineR::CA(X = tab, graph = FALSE)
-    coords <- as.matrix(fit_ca$row$coord)
-    k <- min(5, ncol(coords))
-    coords <- coords[, seq_len(k), drop = FALSE]
-
-    d_mat <- stats::dist(x = coords, method = "euclidean")
-    hc <- stats::hclust(d = d_mat, method = "ward.D2")
-
-    dend_data <- ggdendro::dendro_data(model = hc, type = "rectangle")
-  } else {
-    # Requires more classical construction based on group median
-    agg <- vertices |>
-      dplyr::group_by(.data[[cluster]]) |>
-      dplyr::summarise(x = stats::median(.data[[pred]])) |>
-      dplyr::ungroup() |>
-      dplyr::rename(label = dplyr::all_of(cluster))
-    vals <- agg$x
-    names(vals) <- agg$label
-    d_mat <- stats::dist(x = vals, method = "euclidean")
-    hc <- stats::hclust(d = d_mat, method = "ward.D2")
-
-    dend_data <- ggdendro::dendro_data(model = hc, type = "rectangle")
-  }
+  hc <- cluster_hc(vertices, cluster, pred)
+  dend_data <- ggdendro::dendro_data(model = hc, type = "rectangle")
   gg.dendro <- ggplot2::ggplot(ggdendro::segment(dend_data)) +
     ggplot2::geom_segment(
       mapping = ggplot2::aes(x = x, y = y, xend = xend, yend = yend)
@@ -533,6 +523,54 @@ plot_cluster_hc <- function(g, cluster = ".louvain", pred, no_dis = FALSE) {
       plot.margin = ggplot2::margin(t = 1, r = 1, b = 1, l = 1, unit = "lines")
     )
   gg.dendro
+}
+
+#' Hierarchical clustering of clusters against a node attribute
+#'
+#' Shared by plot_cluster_hc() and plot_clustering_confusion() so the
+#' boxplot x-axis follows the same order as the tree leaves.
+#' @noRd
+cluster_hc <- function(vertices, cluster, pred) {
+  if (is.character(vertices[[pred]]) || is.factor(vertices[[pred]])) {
+    tab <- table(vertices[[cluster]], vertices[[pred]])
+    fit_ca <- FactoMineR::CA(X = tab, graph = FALSE)
+    coords <- as.matrix(fit_ca$row$coord)
+    k <- min(5, ncol(coords))
+    coords <- coords[, seq_len(k), drop = FALSE]
+    d_mat <- stats::dist(x = coords, method = "euclidean")
+  } else {
+    # Requires more classical construction based on group median
+    agg <- vertices |>
+      dplyr::group_by(.data[[cluster]]) |>
+      dplyr::summarise(x = stats::median(.data[[pred]])) |>
+      dplyr::ungroup() |>
+      dplyr::rename(label = dplyr::all_of(cluster))
+    vals <- agg$x
+    names(vals) <- agg$label
+    d_mat <- stats::dist(x = vals, method = "euclidean")
+  }
+  stats::hclust(d = d_mat, method = "ward.D2")
+}
+
+#' Cluster labels in tree-leaf order (left to right)
+#'
+#' Returns NULL if the tree can't be built (e.g. fewer than two clusters,
+#' missing values) or doesn't cover every cluster, so callers can fall back
+#' to the default ordering.
+#' @noRd
+cluster_tree_order <- function(vertices, cluster, pred) {
+  hc <- tryCatch(
+    cluster_hc(vertices, cluster, pred),
+    error = function(e) NULL
+  )
+  if (is.null(hc)) {
+    return(NULL)
+  }
+  tree_order <- hc$labels[hc$order]
+  if (!setequal(tree_order, unique(as.character(vertices[[cluster]])))) {
+    return(NULL)
+  }
+  tree_order
 }
 # DRIVER ----
 if (sys.nframe() == 5) {

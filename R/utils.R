@@ -126,6 +126,8 @@ internal_df <- function() {
     ".eigencentrality"     , "Eigen-centrality"            , "centrality" ,
     ".louvain"             , "Louvain"                     , "clustering" ,
     ".louvain_weighted"    , "Weighted Louvain"            , "clustering" ,
+    ".leiden"              , "Leiden"                      , "clustering" ,
+    ".leiden_weighted"     , "Weighted Leiden"             , "clustering" ,
     ".eigen"               , "Leading eigenvalue"          , "clustering" ,
     ".eigen_weighted"      , "Weighted leading eigenvalue" , "clustering" ,
     ".label_prop"          , "Label propagation"           , "clustering" ,

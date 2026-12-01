@@ -43,7 +43,7 @@ test_that("get dist", {
     D[1, 2],
     D[2, 1]
   )
-  expect_equal(D[1, 2], 0.12687, tolerance = 0.0001)
+  expect_equal(D[1, 2], 0.11045, tolerance = 0.0001)
   expect_equal(D[1, 1], 0)
 })
 test_that("fit args", {

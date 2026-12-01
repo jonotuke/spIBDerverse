@@ -3,39 +3,33 @@
 clusteringInput <- function(id, all_vars) {
   clustering_vars <- internal_df() |>
     dplyr::filter(type == "clustering")
+
   shiny::tagList(
     bslib::accordion(
       open = NULL,
       bslib::accordion_panel(
-        "Preds and cluster",
-        value = "Preds and clusters",
-        shiny::radioButtons(
-          shiny::NS(id, "pred"),
-          "Choose attributes",
-          choices <- c("none", all_vars)
-        ),
-        shiny::radioButtons(
+        "Variable(s) selection",
+        shiny::selectInput(
           shiny::NS(id, "cluster"),
-          "Clustering measure",
-          choiceNames = clustering_vars$full_name,
-          choiceValues = clustering_vars$name,
+          "Clustering algorithm",
+          choices = stats::setNames(
+            clustering_vars$name,
+            clustering_vars$full_name
+          ),
           selected = ".louvain"
         ),
+        shiny::selectInput(
+          shiny::NS(id, "pred"),
+          "Variable(s) of interest",
+          choices = c("none", all_vars)
+        )
       ),
       bslib::accordion_panel(
-        "Confusion matrix plot",
+        "Frequency matrix plot",
         icon = shiny::icon("table-cells"),
         shiny::numericInput(
-          shiny::NS(id, "digits"),
-          "Decimal places",
-          value = 2,
-          min = 0,
-          max = 10,
-          step = 1
-        ),
-        shiny::numericInput(
           shiny::NS(id, "n_levels"),
-          "Number of levels allowed",
+          "Maximum matrix width (levels)",
           value = 10,
           min = 3,
           max = 30,
@@ -56,7 +50,7 @@ clusteringInput <- function(id, all_vars) {
         ),
         shiny::checkboxInput(
           shiny::NS(id, "no_dis"),
-          "Remove disconnected"
+          "Remove cluster of disconnected nodes"
         )
       )
     )
@@ -79,7 +73,7 @@ clusteringOutput <- function(id) {
       shiny::NS(id, "tree_plot")
     ),
     shiny::actionButton(shiny::NS(id, "save_tree_plot"), "Set as export plot"),
-    shiny::h1("Correspondence Analysis (CA) plot"),
+    shiny::h1("Correspondence Analysis plot"),
     shiny::plotOutput(shiny::NS(id, "ca_plot")),
     shiny::actionButton(shiny::NS(id, "save_ca_plot"), "Set as export plot"),
   )
@@ -179,7 +173,7 @@ clusteringServer <- function(id, r) {
     })
 
     shiny::observeEvent(r$full_network(), {
-      shiny::updateRadioButtons(
+      shiny::updateSelectInput(
         session,
         "pred",
         choices = c(
