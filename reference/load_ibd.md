@@ -48,17 +48,17 @@ meta_file <- system.file("extdata", "example-ibd/example-meta-data.tsv", package
 
 g <- load_ibd(ibd_file, meta_file)
 g
-#> IGRAPH 0e9d59a UN-- 328 1712 -- 
+#> IGRAPH 268bd32 UN-- 328 1712 -- 
 #> + attr: name (v/c), frac_gp (v/n), frac_missing (v/n), frac_het (v/n),
 #> | n_cov_snp (v/n), Archaeological_ID (v/c), Master_ID (v/c), Projects
 #> | (v/c), Locality (v/c), Province (v/c), Country (v/c), Latitude (v/n),
 #> | Longitude (v/n), date (v/c), date_type (v/c), imputation_type (v/c),
 #> | .degree (v/n), .closeness (v/n), .betweenness (v/n), .eigencentrality
-#> | (v/n), .louvain (v/c), .louvain_weighted (v/c), .eigen (v/c),
-#> | .eigen_weighted (v/c), .label_prop (v/c), .label_prop_weighted (v/c),
-#> | .crawl (v/c), frac_gp1 (e/n), frac_gp2 (e/n), max_ibd (e/n),
-#> | sum_ibd_8 (e/n), n_ibd_8 (e/n), sum_ibd_12 (e/n), n_ibd_12 (e/n),
-#> | sum_ibd_16 (e/n), n_ibd_16 (e/n), sum_ibd_20 (e/n), n_ibd_20 (e/n),
-#> | wij (e/n)
-#> + edges from 0e9d59a (vertex names):
+#> | (v/n), .louvain (v/c), .louvain_weighted (v/c), .leiden (v/c),
+#> | .leiden_weighted (v/c), .eigen (v/c), .eigen_weighted (v/c),
+#> | .label_prop (v/c), .label_prop_weighted (v/c), .crawl (v/c), frac_gp1
+#> | (e/n), frac_gp2 (e/n), max_ibd (e/n), sum_ibd_8 (e/n), n_ibd_8 (e/n),
+#> | sum_ibd_12 (e/n), n_ibd_12 (e/n), sum_ibd_16 (e/n), n_ibd_16 (e/n),
+#> | sum_ibd_20 (e/n), n_ibd_20 (e/n), wij (e/n)
+#> + edges from 268bd32 (vertex names):
 ```

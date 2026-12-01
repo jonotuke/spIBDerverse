@@ -43,5 +43,5 @@ fit_spatial_ergm(example_network, "lat", "long", "site")
 #> 
 #> Maximum Likelihood Coefficients:
 #>          edges       edgecov.D  nodematch.site  
-#>       -2.63026        -0.01912         1.59319  
+#>       -2.64691        -0.01633         1.60807  
 ```
