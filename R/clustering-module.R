@@ -63,19 +63,15 @@ clusteringOutput <- function(id) {
     DT::dataTableOutput(
       shiny::NS(id, "tab")
     ),
-    shiny::h1("Clusters versus predictor"),
-    shiny::plotOutput(
-      shiny::NS(id, "conf_mat")
+    shiny::uiOutput(
+      shiny::NS(id, "freq_plot")
     ),
-    shiny::actionButton(shiny::NS(id, "save_conf"), "Set as export plot"),
-    shiny::h1("Tree plot"),
-    shiny::plotOutput(
-      shiny::NS(id, "tree_plot")
+    shiny::uiOutput(
+      shiny::NS(id, "tree")
     ),
-    shiny::actionButton(shiny::NS(id, "save_tree_plot"), "Set as export plot"),
-    shiny::h1("Correspondence Analysis plot"),
-    shiny::plotOutput(shiny::NS(id, "ca_plot")),
-    shiny::actionButton(shiny::NS(id, "save_ca_plot"), "Set as export plot"),
+    shiny::uiOutput(
+      shiny::NS(id, "ca")
+    )
   )
 }
 #' cluster server
@@ -99,6 +95,40 @@ clusteringServer <- function(id, r) {
         tab <- DT::formatRound(tab, columns = num_cols, digits = digits)
       }
       tab
+    })
+    output$freq_plot <- shiny::renderUI({
+      shiny::req(input$pred, input$pred != "none")
+      shiny::tagList(
+        shiny::h3("Clusters versus predictor"),
+        shiny::plotOutput(
+          shiny::NS(id, "conf_mat")
+        ),
+        shiny::actionButton(shiny::NS(id, "save_conf"), "Set as export plot")
+      )
+    })
+    output$tree <- shiny::renderUI({
+      shiny::req(input$pred, input$pred != "none")
+      shiny::tagList(
+        shiny::h3("Tree plot"),
+        shiny::plotOutput(
+          shiny::NS(id, "tree_plot")
+        ),
+        shiny::actionButton(
+          shiny::NS(id, "save_tree_plot"),
+          "Set as export plot"
+        )
+      )
+    })
+    output$ca <- shiny::renderUI({
+      shiny::req(ca_plot())
+      shiny::tagList(
+        shiny::h3("Correspondence Analysis plot"),
+        shiny::plotOutput(shiny::NS(id, "ca_plot")),
+        shiny::actionButton(
+          shiny::NS(id, "save_ca_plot"),
+          "Set as export plot"
+        )
+      )
     })
     output$conf_mat <- shiny::renderPlot({
       conf_mat()
