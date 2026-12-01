@@ -359,7 +359,12 @@ make_ergm_ui <- function(
           maxItems = 2,
           placeholder = "Choose two levels"
         )
-      )
+      ) |>
+        hover_tooltip(
+          "Choose one or two levels. Choosing one 
+      level defines that as a repeated level (A = A/A), 
+      choosing two levels define the combination (A B = A/B)."
+        )
     )
   )
 }

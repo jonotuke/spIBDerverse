@@ -9,7 +9,9 @@ plot_homophily(
   show_sign = FALSE,
   filter_sign = FALSE,
   sig_level = 0.05,
-  ci = FALSE
+  ci = FALSE,
+  facet_homophily = FALSE,
+  pal = "default"
 )
 }
 \arguments{
@@ -25,6 +27,11 @@ instead of by within/between-group edge type.}
 
 \item{ci}{Logical. If \code{TRUE}, add 95\% CI error bars for the proportions
 (requires \code{lwr} and \code{upr} columns in \code{RM}).}
+
+\item{facet_homophily}{Logical. If \code{TRUE}, facet the plot into separate
+panels for within-group and between-group edges.}
+
+\item{pal}{Fill palette}
 }
 \value{
 A ggplot object.

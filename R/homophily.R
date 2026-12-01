@@ -10,7 +10,8 @@ utils::globalVariables(
     "type",
     "significant",
     "faded",
-    ".grp_label"
+    ".grp_label",
+    "edge_class"
   )
 )
 
@@ -27,6 +28,9 @@ utils::globalVariables(
 #' @param sig_level Significance threshold applied to the adjusted p-values.
 #' @param ci Logical. If `TRUE`, add 95% CI error bars for the proportions
 #'   (requires `lwr` and `upr` columns in `RM`).
+#' @param facet_homophily Logical. If `TRUE`, facet the plot into separate
+#'   panels for within-group and between-group edges.
+#' @param pal Fill palette
 #'
 #' @return A ggplot object.
 #' @export
@@ -38,7 +42,9 @@ plot_homophily <- function(
   show_sign = FALSE,
   filter_sign = FALSE,
   sig_level = 0.05,
-  ci = FALSE
+  ci = FALSE,
+  facet_homophily = FALSE,
+  pal = "default"
 ) {
   if (ci && !all(c("lwr", "upr") %in% names(RM))) {
     stop("`ci = TRUE` requires `lwr` and `upr` columns in `RM`.", call. = FALSE)
@@ -66,16 +72,18 @@ plot_homophily <- function(
     ) |>
     dplyr::mutate(
       significant = adj_pv <= sig_level,
+      edge_class = factor(
+        dplyr::if_else(grp1 == grp2, "within", "between"),
+        levels = c("within", "between")
+      ),
       type = if (show_sign) {
-        dplyr::if_else(significant, "significant", "not significant")
+        dplyr::if_else(significant, "Significant", "None significant")
       } else {
-        dplyr::if_else(grp1 == grp2, "within", "between")
+        as.character(edge_class)
       },
       faded = filter_sign & !significant,
       name = forcats::fct_reorder(stringr::str_glue("{grp1}-{grp2}"), density)
     )
-
-  palette <- if (show_sign) "Hufflepuff" else "Ravenclaw"
 
   p <- ggplot2::ggplot(edges, ggplot2::aes(name, density, fill = type)) +
     ggplot2::geom_hline(
@@ -92,6 +100,15 @@ plot_homophily <- function(
       )
   }
 
+  if (facet_homophily) {
+    p <- p +
+      ggplot2::facet_grid(
+        cols = ggplot2::vars(edge_class),
+        scales = "free_x",
+        space = "free_x"
+      )
+  }
+
   p +
     ggplot2::geom_point(
       ggplot2::aes(alpha = faded),
@@ -102,8 +119,8 @@ plot_homophily <- function(
       values = c(`FALSE` = 1, `TRUE` = 0.2),
       guide = "none"
     ) +
-    harrypotter::scale_fill_hp_d(palette) +
-    ggplot2::labs(x = "Edge", y = "Connectivity", fill = NULL) +
+    pal_scale("fill", pal) +
+    ggplot2::labs(x = NULL, y = "Connectivity", fill = NULL) +
     ggplot2::theme_bw() +
     ggplot2::theme(
       axis.text.x = ggplot2::element_text(angle = -90, hjust = 0)
@@ -166,6 +183,6 @@ if (sys.nframe() == 5) {
     "site",
     refs = c("C", "B")
   ) |>
-    plot_homophily(ci = TRUE, show_sign = TRUE) |>
+    plot_homophily(ci = TRUE, show_sign = TRUE, facet_homophily = TRUE) |>
     print()
 }

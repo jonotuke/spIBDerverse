@@ -2,7 +2,7 @@ ringbauerInput <- function(id, cat_vars) {
   shiny::tagList(
     shiny::selectInput(
       shiny::NS(id, "grp"),
-      label = "Choose group to calculate Ringbauer matrix on",
+      label = "Matrix variable",
       choices = c("none", cat_vars),
       selected = "none"
     ),
@@ -12,11 +12,9 @@ ringbauerInput <- function(id, cat_vars) {
         "Matrix",
         value = "matrix",
         icon = shiny::icon("table-cells"),
-        shiny::sliderInput(
+        shiny::numericInput(
           shiny::NS(id, "font_size"),
           label = "Font size",
-          min = 1,
-          max = 10,
           step = 1,
           value = 5
         ) |>
@@ -24,13 +22,8 @@ ringbauerInput <- function(id, cat_vars) {
             "Change font size for axis labels and cell counts (matrix plot)."
           ),
         shiny::checkboxInput(
-          shiny::NS(id, "abbr"),
-          label = "Abbreviate labels",
-          value = FALSE
-        ),
-        shiny::checkboxInput(
           shiny::NS(id, "addSize"),
-          label = "Add size",
+          label = "Add group size label",
           value = FALSE
         ) |>
           hover_tooltip(
@@ -38,7 +31,7 @@ ringbauerInput <- function(id, cat_vars) {
           ),
         shiny::checkboxInput(
           shiny::NS(id, "addPercent"),
-          label = "Add percent",
+          label = "Add percent label",
           value = FALSE
         ) |>
           hover_tooltip(
@@ -51,35 +44,25 @@ ringbauerInput <- function(id, cat_vars) {
         icon = shiny::icon("diagram-project"),
         shiny::selectizeInput(
           shiny::NS(id, "refs"),
-          label = "Choose reference level",
+          label = "Choose level combination",
           choices = NULL,
           multiple = TRUE,
           options = list(
             maxItems = 2,
             placeholder = "Choose two levels"
           )
-        ),
-        shiny::checkboxInput(
-          shiny::NS(id, "show_sign"),
-          "Show significance",
-          value = FALSE
         ) |>
           hover_tooltip(
-            "Colours pairs of levels as significant (yellow) or not (black) compared to the average overall connectedness (connectivity plot)."
-          ),
-        shiny::checkboxInput(
-          shiny::NS(id, "filter_sign"),
-          "Filter out non-significant",
-          value = FALSE
-        ) |>
-          hover_tooltip(
-            "Makes non-significant pairs transparent (connectivity plot)."
+            "Choose one or two levels. Choosing one level defines 
+            that as a repeated level (A = A/A), choosing two levels 
+            define the combination (A B = A/B)."
           ),
         shiny::checkboxInput(
           shiny::NS(id, "ci"),
           "Add CI intervals",
-          value = FALSE
-        )
+          value = TRUE
+        ),
+        palette_chooser(shiny::NS(id, "pal"), type = "cat")
       )
     )
   )
@@ -125,7 +108,6 @@ ringbauerServer <- function(id, r) {
     ringbauer_p <- shiny::reactive({
       RM() |>
         plot_ringbauer(
-          abbr = input$abbr,
           addSize = input$addSize,
           addPercent = input$addPercent,
           label_size = input$font_size
@@ -138,9 +120,9 @@ ringbauerServer <- function(id, r) {
     homophily_p <- shiny::reactive({
       RM() |>
         plot_homophily(
-          show_sign = input$show_sign,
-          filter_sign = input$filter_sign,
-          ci = input$ci
+          ci = input$ci,
+          show_sign = TRUE,
+          pal = input$pal
         )
     })
     shiny::observeEvent(r$full_network(), {

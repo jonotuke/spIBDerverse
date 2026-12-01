@@ -35,7 +35,7 @@ prepare_ringbauer_labels <- function(
   if (addPercent) {
     RM <- dplyr::mutate(
       RM,
-      label = stringr::str_glue("{label} ({round(density * 100, 2)}%)")
+      label = stringr::str_glue("{label}\n({round(density * 100, 2)}%)")
     )
   }
   dplyr::mutate(
@@ -400,5 +400,6 @@ if (sys.nframe() == 5) {
     "site",
     refs = c("A", "B")
   ) |>
+    plot_ringbauer(addPercent = TRUE) |>
     print()
 }
