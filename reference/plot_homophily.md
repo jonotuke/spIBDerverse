@@ -11,7 +11,9 @@ plot_homophily(
   show_sign = FALSE,
   filter_sign = FALSE,
   sig_level = 0.05,
-  ci = FALSE
+  ci = FALSE,
+  facet_homophily = FALSE,
+  pal = "default"
 )
 ```
 
@@ -39,6 +41,15 @@ plot_homophily(
 
   Logical. If `TRUE`, add 95% CI error bars for the proportions
   (requires `lwr` and `upr` columns in `RM`).
+
+- facet_homophily:
+
+  Logical. If `TRUE`, facet the plot into separate panels for
+  within-group and between-group edges.
+
+- pal:
+
+  Fill palette
 
 ## Value
 
