@@ -81,10 +81,11 @@ Suggests:
     rmarkdown,
     knitr,
     testthat (>= 3.0.0),
-    shinipsum, 
-    withr, 
+    shinipsum,
+    withr,
     ggsci,
-    fs
+    fs,
+    shinytest2
 Depends: 
     R (>= 4.1.0)
 LazyData: true

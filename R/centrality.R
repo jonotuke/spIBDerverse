@@ -143,7 +143,14 @@ plot_centrality <- function(
       ggplot2::aes(x = value)
     ) +
       ggplot2::geom_histogram(col = "white", fill = "black") +
-      ggplot2::facet_wrap(~.centrality, scales = "free", ncol = 2)
+      ggplot2::labs(x = NULL) +
+      ggplot2::facet_wrap(
+        ~.centrality,
+        scales = "free",
+        ncol = 2,
+        strip.position = "bottom",
+        labeller = ggplot2::as_labeller(pretty_var_name)
+      )
   } else {
     facet_label <- stringr::str_c(preds, collapse = "\n")
 
@@ -158,12 +165,24 @@ plot_centrality <- function(
       ggplot2::aes(x = .interaction, y = value, fill = .interaction)
     ) +
       ggplot2::geom_boxplot(show.legend = FALSE) +
-      ggplot2::labs(x = facet_label, fill = facet_label) +
-      pal_scale("fill", pal, "discrete")
-    ggplot2::facet_wrap(~.centrality, scales = "free")
+      ggplot2::labs(x = NULL, y = NULL, fill = facet_label) +
+      pal_scale("fill", pal, "discrete") +
+      ggplot2::facet_wrap(
+        ~.centrality,
+        scales = "free",
+        strip.position = "left",
+        labeller = ggplot2::as_labeller(pretty_var_name)
+      )
   }
 
-  p <- p + ggplot2::theme_bw()
+  # Strips act as axis titles: outside the tick labels, no background
+  p <- p +
+    ggplot2::theme_bw() +
+    ggplot2::theme(
+      strip.placement = "outside",
+      strip.background = ggplot2::element_blank(),
+      strip.text = ggplot2::element_text(size = 11)
+    )
 
   if (rotate) {
     p <- p +
@@ -323,13 +342,11 @@ test_centralities <- function(g, centrality, preds) {
 }
 #' Produces formated gt table
 #' @noRd
-get_centrality_gt <- function(cent_test) {
+get_dunn_gt <- function(cent_test) {
   cent_test |>
     tidyr::unnest(dunn) |>
     dplyr::mutate(
-      centrality = stringr::str_glue(
-        "{centrality} (KW p-value: {gt::vec_fmt_scientific(KW_pv, decimals = 2, output = 'html')})"
-      )
+      centrality = pretty_var_name(centrality)
     ) |>
     dplyr::group_by(centrality) |>
     dplyr::select(-KW_pv) |>
@@ -347,5 +364,38 @@ get_centrality_gt <- function(cent_test) {
         gt::cell_text(weight = "bold")
       ),
       locations = gt::cells_row_groups()
+    ) |>
+    gt::cols_label(
+      "predictor" = "Variable",
+      "pair" = "Level combination",
+      "z" = "Z",
+      "dunn_pv" = "Empirical P-value",
+      "dunn_pv_adj" = "Adjusted p-value"
     )
+}
+get_kw_gt <- function(cent_test) {
+  cent_test |>
+    dplyr::select(-dunn) |>
+    dplyr::mutate(centrality = pretty_var_name(centrality)) |>
+    gt::gt() |>
+    gt::fmt_scientific(KW_pv) |>
+    gt::tab_style_body(
+      columns = KW_pv,
+      style = gt::cell_fill(color = "lightblue"),
+      fn = function(x) x <= 0.05
+    ) |>
+    gt::cols_label(
+      "predictor" = "Predictor",
+      "centrality" = "Centrality",
+      "KW_pv" = "Empirical p-value"
+    )
+}
+
+if (sys.nframe() == 5) {
+  plot_centrality(
+    example_network,
+    centrality = c(".degree", ".closeness"),
+    preds = "site"
+  ) |>
+    print()
 }

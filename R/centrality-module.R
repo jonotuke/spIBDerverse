@@ -4,7 +4,7 @@ centralityInput <- function(id, cat_vars) {
   shiny::tagList(
     shiny::checkboxGroupInput(
       shiny::NS(id, "centrality"),
-      "Centrality measure to plot",
+      "Measure(s) to analyse",
       choices = c(
         "Degree" = ".degree",
         "Closeness" = ".closeness",
@@ -15,12 +15,12 @@ centralityInput <- function(id, cat_vars) {
     ),
     shiny::checkboxGroupInput(
       shiny::NS(id, "preds"),
-      "Choose attributes to stratify on",
+      "Variable(s) of interest",
       choices = cat_vars
     ),
     shiny::numericInput(
       shiny::NS(id, "places"),
-      label = "Choose decimal places for table",
+      label = "Decimal places",
       min = 0,
       max = 10,
       step = 1,
@@ -29,22 +29,22 @@ centralityInput <- function(id, cat_vars) {
 
     palette_chooser(
       id = shiny::NS(id, "pal"),
-      label = "Choose palette",
+      label = "Palette",
       type = "cat"
+    ),
+    shiny::checkboxInput(
+      shiny::NS(id, "rotate"),
+      "Rotate x-axis labels"
+    ),
+    shiny::checkboxInput(
+      shiny::NS(id, "log"),
+      "Log-transform y-axis"
     ),
     shiny::actionButton(
       shiny::NS(id, "run_sim"),
       "Run permutation test",
       icon = shiny::icon("arrows-rotate"),
       class = "btn-primary"
-    ),
-    shiny::checkboxInput(
-      shiny::NS(id, "rotate"),
-      "Rotate x-axis"
-    ),
-    shiny::checkboxInput(
-      shiny::NS(id, "log"),
-      "Log-transform y-axis"
     )
   )
 }
@@ -62,13 +62,17 @@ centralityOutput <- function(id) {
     shiny::plotOutput(
       shiny::NS(id, "hist")
     ),
-    gt::gt_output(
-      shiny::NS(id, "test")
-    ),
+
     shiny::actionButton(
       shiny::NS(id, "save"),
       "Set as export plot"
-    )
+    ),
+    shiny::uiOutput(
+      shiny::NS(id, "kw_test")
+    ),
+    shiny::uiOutput(
+      shiny::NS(id, "dunn_test")
+    ),
   )
 }
 #' centrality server
@@ -132,15 +136,33 @@ centralityServer <- function(id, r) {
         p()
       )
     })
-    output$test <- gt::render_gt({
+    centrality_test <- shiny::reactive({
       shiny::req(input$preds)
-      validate_try(
-        test_centralities(
-          r$network(),
-          centrality = input$centrality,
-          preds = input$preds
-        ) |>
-          get_centrality_gt()
+      test_centralities(
+        r$network(),
+        centrality = input$centrality,
+        preds = input$preds
+      )
+    })
+    output$dunn_test <- shiny::renderUI({
+      shiny::req(input$preds)
+      tbl <- centrality_test() |>
+        get_dunn_gt()
+
+      shiny::tagList(
+        shiny::h3("Pairwise comparison based on Dunn test statistic"),
+        tbl
+      )
+    }) |>
+      shiny::bindEvent(input$run_sim)
+    output$kw_test <- shiny::renderUI({
+      shiny::req(input$preds)
+      tbl <- centrality_test() |>
+        get_kw_gt()
+
+      shiny::tagList(
+        shiny::h3("Pairwise comparison based on Kruskal-Wallis test statistic"),
+        tbl
       )
     }) |>
       shiny::bindEvent(input$run_sim)
