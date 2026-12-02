@@ -248,16 +248,35 @@ predict_spatial_ergm <- function(
     dplyr::select(dplyr::all_of(names(theta))) |>
     as.matrix()
 
-  # Calculate point estimate and error bars and return
-  eta <- as.vector(M %*% theta)
-  se <- sqrt(rowSums((M %*% V) * M))
+  # Calculate point estimate and error bars and return.
+  # Categorical terms with no observed ties get a coefficient of -Inf (and
+  # unestimable ones NA). A plain `M %*% theta` turns 0 * -Inf into NaN and
+  # poisons every row, so only multiply the terms each row actually uses.
+  contrib <- sweep(M, 2, theta, `*`)
+  contrib[M == 0] <- 0
+  eta <- rowSums(contrib)
+
+  # Standard errors from the finite coefficients only; rows that use a
+  # non-finite coefficient have no meaningful standard error
+  finite <- is.finite(theta)
+  M_fin <- M[, finite, drop = FALSE]
+  se <- sqrt(rowSums((M_fin %*% V[finite, finite, drop = FALSE]) * M_fin))
+  uses_nonfinite <- rowSums(M[, !finite, drop = FALSE] != 0) > 0
+  se[uses_nonfinite] <- NA_real_
+
+  # -Inf: tie never observed, so p = 0 with a degenerate interval at 0
+  lower <- stats::plogis(eta - z * se)
+  upper <- stats::plogis(eta + z * se)
+  never <- !is.na(eta) & eta == -Inf
+  lower[never] <- 0
+  upper[never] <- 0
 
   grid |>
     dplyr::mutate(
       p = stats::plogis(eta),
       se_logit = se,
-      lower = stats::plogis(eta - z * se),
-      upper = stats::plogis(eta + z * se)
+      lower = lower,
+      upper = upper
     ) |>
     dplyr::select(
       dplyr::all_of(cat_preds),
