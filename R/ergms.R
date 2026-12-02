@@ -710,14 +710,34 @@ get_ergm_bic <- function(ergms) {
   ergms |>
     purrr::map(broom::glance) |>
     purrr::list_rbind(names_to = "Model") |>
-    dplyr::mutate(
-      Model = stringr::str_remove_all(
-        Model,
-        "\\s*,\\s*levels2\\s*=\\s*(c\\([^)]*\\)|[^,)]+)"
-      )
-    ) |>
+    dplyr::mutate(Model = strip_levels2(Model)) |>
     dplyr::arrange(BIC) |>
     dplyr::select(Model, AIC, BIC)
+}
+#' Remove the nodemix `levels2 = ...` argument from model names
+#'
+#'
+#' @param x vector of ergm model names
+#'
+#' @return x with any `, levels2 = ...` removed
+#' @noRd
+strip_levels2 <- function(x) {
+  stringr::str_remove_all(
+    x,
+    "\\s*,\\s*levels2\\s*=\\s*(c\\([^)]*\\)|[^,)]+)"
+  )
+}
+#' Map shortened model names back to the full formulas
+#'
+#' @param ergms list of ergm fits from [fit_ergms()]
+#' @param models shortened model names, as shown by [get_ergm_bic()]
+#'
+#' @return the matching names of `ergms`
+#' @noRd
+ergm_model_lookup <- function(ergms, models) {
+  full <- names(ergms)
+  lookup <- purrr::set_names(full, strip_levels2(full))
+  unname(lookup[models])
 }
 #' remove redundant models
 #'
@@ -835,13 +855,13 @@ get_ergm_coef_gt <- function(tab) {
 if (sys.nframe() == 5) {
   library(ergm)
   ergms <- fit_ergms(
-    example_network,
-    preds = c("site", "genetic_sex"),
-    types = c("nodematch", "nodemix")
+    example_network_2,
+    preds = c("site"),
+    types = c("nodemix")
   )
   ergms |>
     plot_ergm_coef(
-      models = "network ~ edges + nodematch('site') + nodemix('genetic_sex', levels2 = -1)"
+      models = "network ~ edges + nodemix('site', levels2 = -1)"
     ) |>
     print()
 }

@@ -183,7 +183,11 @@ ergmServer <- function(id, r) {
     selected_rows_data <- shiny::reactive({
       s <- input$ergm_aic_tab_rows_selected
       if (length(s)) {
-        ergm_bic()[s, , drop = FALSE] |> dplyr::pull(Model)
+        # the table shows shortened names (levels2 removed), but ergm() is
+        # named with the full formulas, so map back before looking models up
+        ergm_bic()[s, , drop = FALSE] |>
+          dplyr::pull(Model) |>
+          ergm_model_lookup(ergms = ergm())
       }
     })
     output$bic <- shiny::renderUI({
