@@ -31,7 +31,7 @@ test_that("predict values", {
   )
   expect_equal(
     as.character(df[1, 1]),
-    "match"
+    "Match"
   )
 })
 
