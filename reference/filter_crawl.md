@@ -26,13 +26,13 @@ filter igraph
 
 ``` r
 filter_crawl(example_network, levels = c("seed"))
-#> IGRAPH 2034386 UN-- 10 3 -- 
+#> IGRAPH a18f17d UN-- 10 3 -- 
 #> + attr: genetic_sex (v/c), site (v/c), name (v/c), .degree (v/n),
 #> | .closeness (v/n), .betweenness (v/n), .eigencentrality (v/n),
 #> | .louvain (v/c), .louvain_weighted (v/c), .leiden (v/c),
 #> | .leiden_weighted (v/c), .eigen (v/c), .eigen_weighted (v/c),
 #> | .label_prop (v/c), .label_prop_weighted (v/c), lat (v/n), long (v/n),
 #> | .crawl (v/c), wij (e/n), edge_type (e/c)
-#> + edges from 2034386 (vertex names):
+#> + edges from a18f17d (vertex names):
 #> [1] 6--7 1--8 7--9
 ```
