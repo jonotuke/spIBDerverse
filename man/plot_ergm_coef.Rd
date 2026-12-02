@@ -4,7 +4,13 @@
 \alias{plot_ergm_coef}
 \title{Plot ergm coefficients}
 \usage{
-plot_ergm_coef(ergms, type = "theta", trim = TRUE, models = NULL)
+plot_ergm_coef(
+  ergms,
+  type = "theta",
+  trim = TRUE,
+  models = NULL,
+  pal = "default"
+)
 }
 \arguments{
 \item{ergms}{list of ergm fits}
@@ -14,6 +20,8 @@ plot_ergm_coef(ergms, type = "theta", trim = TRUE, models = NULL)
 \item{trim}{remove -Inf coefficients}
 
 \item{models}{models to show}
+
+\item{pal}{oalette}
 }
 \value{
 plot of coefficients

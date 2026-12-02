@@ -1,3 +1,6 @@
+utils::globalVariables(
+  c("df", "null")
+)
 #' Get pairwise differences for a categorical predictor in
 #' an ergm model
 #'
