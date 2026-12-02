@@ -13,7 +13,8 @@ plot_ergm_bic(
   text_angle = 90,
   abbr = FALSE,
   measure = "BIC",
-  top_5 = FALSE
+  top_n = FALSE,
+  n = 5
 )
 
 plot_ergm_bic(
@@ -22,7 +23,8 @@ plot_ergm_bic(
   text_angle = 90,
   abbr = FALSE,
   measure = "BIC",
-  top_5 = FALSE
+  top_n = FALSE,
+  n = 5
 )
 ```
 
@@ -48,9 +50,13 @@ plot_ergm_bic(
 
   decide if AIC or BIC.
 
-- top_5:
+- top_n:
 
   boolean to show just top 5 models
+
+- n:
+
+  number of models to keep
 
 ## Value
 

@@ -5,7 +5,13 @@ Plot ergm coefficients
 ## Usage
 
 ``` r
-plot_ergm_coef(ergms, type = "theta", trim = TRUE, models = NULL)
+plot_ergm_coef(
+  ergms,
+  type = "theta",
+  trim = TRUE,
+  models = NULL,
+  pal = "default"
+)
 ```
 
 ## Arguments
@@ -25,6 +31,10 @@ plot_ergm_coef(ergms, type = "theta", trim = TRUE, models = NULL)
 - models:
 
   models to show
+
+- pal:
+
+  oalette
 
 ## Value
 
