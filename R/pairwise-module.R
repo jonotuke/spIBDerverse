@@ -45,11 +45,17 @@ pairwiseServer <- function(id, r) {
       } else {
         choices[1]
       }
-      shiny::radioButtons(
-        ns("pred"),
-        "Choice pairwise variable",
-        choices = choices,
-        selected = selected
+      bslib::accordion(
+        open = FALSE,
+        bslib::accordion_panel(
+          "Pairwise tests",
+          shiny::radioButtons(
+            ns("pred"),
+            "Choice pairwise variable",
+            choices = choices,
+            selected = selected
+          )
+        )
       )
     })
 
@@ -57,7 +63,10 @@ pairwiseServer <- function(id, r) {
       if (is.null(ergm_model())) {
         return(NULL)
       }
-      gt::gt_output(ns("tab"))
+      shiny::tagList(
+        shiny::h3("Pairwise tests"),
+        gt::gt_output(ns("tab"))
+      )
     })
 
     output$tab <- gt::render_gt({
@@ -69,13 +78,7 @@ pairwiseServer <- function(id, r) {
         ergm_model = model,
         term_string = input$pred
       ) |>
-        gt::gt() |>
-        gt::fmt_scientific(p.value) |>
-        gt::tab_style_body(
-          columns = p.value,
-          style = gt::cell_fill(color = "lightblue"),
-          fn = function(x) x <= 0.05
-        )
+        get_pairwise_gt()
     })
   })
 }

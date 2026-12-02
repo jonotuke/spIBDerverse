@@ -319,7 +319,8 @@ fit_ergms <- function(
 #' @param text_angle angle of x-axis text
 #' @param abbr boolean to clean up names
 #' @param measure decide if AIC or BIC.
-#' @param top_5 boolean to show just top 5 models
+#' @param top_n boolean to show just top 5 models
+#' @param n number of models
 #'
 #' @return plot
 #' @export
@@ -336,7 +337,7 @@ plot_ergm_bic <- function(
   text_angle = 90,
   abbr = FALSE,
   measure = "BIC",
-  top_5 = FALSE
+  top_n = FALSE
 ) {
   n_coef <- ergms |>
     purrr::map(broom::tidy) |>
@@ -349,8 +350,8 @@ plot_ergm_bic <- function(
   model_summaries <- model_summaries |>
     dplyr::arrange(n_coef, .data[[measure]]) |>
     dplyr::mutate(xrel = 1:dplyr::n())
-  if (top_5) {
-    model_summaries <- model_summaries |> dplyr::slice(1:5)
+  if (top_n) {
+    model_summaries <- model_summaries |> dplyr::slice(1:n)
   }
   rect_tab <- model_summaries |>
     dplyr::group_by(n_coef) |>
@@ -429,7 +430,8 @@ utils::globalVariables(
 #' @param text_angle angle of x-axis text
 #' @param abbr boolean to clean up names
 #' @param measure decide if AIC or BIC.
-#' @param top_5 boolean to show just top 5 models
+#' @param top_n boolean to show just top 5 models
+#' @param n number of models to keep
 #'
 #' @return plot
 #' @export
@@ -446,7 +448,8 @@ plot_ergm_bic <- function(
   text_angle = 90,
   abbr = FALSE,
   measure = "BIC",
-  top_5 = FALSE
+  top_n = FALSE,
+  n = 5
 ) {
   n_coef <- ergms |>
     purrr::map(broom::tidy) |>
@@ -459,8 +462,8 @@ plot_ergm_bic <- function(
   model_summaries <- model_summaries |>
     dplyr::arrange(n_coef, .data[[measure]]) |>
     dplyr::mutate(xrel = 1:dplyr::n())
-  if (top_5) {
-    model_summaries <- model_summaries |> dplyr::slice(1:5)
+  if (top_n) {
+    model_summaries <- model_summaries |> dplyr::slice(1:n)
   }
   rect_tab <- model_summaries |>
     dplyr::group_by(n_coef) |>
@@ -575,6 +578,7 @@ plot_single_ergm_coef <- function(
 #' @param type either "theta" or "phi" - fold changes
 #' @param trim remove -Inf coefficients
 #' @param models models to show
+#' @param pal oalette
 #'
 #' @return plot of coefficients
 #' @export
@@ -590,13 +594,14 @@ plot_ergm_coef <- function(
   ergms,
   type = "theta",
   trim = TRUE,
-  models = NULL
+  models = NULL,
+  pal = "default"
 ) {
   if (type == "theta") {
-    xlab <- "Coefficient of ERGM"
+    xlab <- "Estimated Coefficient"
     cutoff <- 0
   } else {
-    xlab <- "Fold change compared to edges"
+    xlab <- "Fold change"
     cutoff <- 1
   }
   if (is.null(models)) {
@@ -624,9 +629,10 @@ plot_ergm_coef <- function(
       ncol = 1
     ) +
     tidytext::scale_y_reordered() +
-    harrypotter::scale_fill_hp_d("Ravenclaw") +
+    pal_scale("fill", pal = pal, type = "discrete") +
+    # harrypotter::scale_fill_hp_d("Ravenclaw") +
     ggplot2::theme_bw() +
-    ggplot2::labs(x = xlab)
+    ggplot2::labs(x = xlab, y = NULL)
 }
 #' Gets coefficients and fold changes for a ergm model
 #'
@@ -704,6 +710,12 @@ get_ergm_bic <- function(ergms) {
   ergms |>
     purrr::map(broom::glance) |>
     purrr::list_rbind(names_to = "Model") |>
+    dplyr::mutate(
+      Model = stringr::str_remove_all(
+        Model,
+        "\\s*,\\s*levels2\\s*=\\s*(c\\([^)]*\\)|[^,)]+)"
+      )
+    ) |>
     dplyr::arrange(BIC) |>
     dplyr::select(Model, AIC, BIC)
 }
@@ -792,15 +804,44 @@ get_nodemix_ref <- function(g, var, refs = NULL) {
   }
   -idx
 }
+get_ergm_coef_gt <- function(tab) {
+  tab |>
+    gt::gt() |>
+    gt::fmt_number() |>
+    gt::fmt_scientific("p.value") |>
+    gt::tab_style_body(
+      columns = p.value,
+      style = gt::cell_fill(color = "lightblue"),
+      fn = function(x) x <= 0.05
+    ) |>
+    gt::tab_style(
+      style = list(
+        gt::cell_fill(color = "grey80"),
+        gt::cell_text(weight = "bold")
+      ),
+      locations = gt::cells_row_groups()
+    ) |>
+    gt::cols_label(
+      term = "Term",
+      coef = "Coefficients",
+      fold_change = "Fold change",
+      std.error = "SE",
+      statistic = "Z-score",
+      p.value = "P-value",
+      sign = ""
+    )
+}
 ## DRIVER ----
 if (sys.nframe() == 5) {
   library(ergm)
-
-  options(cli.progress_show_after = 0)
-  fit_ergms(
-    example_network_8,
-    preds = c("site", "genetic_sex", "age_group", "household"),
-    types = rep("nodematch|nodemix", 4)
-  ) |>
+  ergms <- fit_ergms(
+    example_network,
+    preds = c("site", "genetic_sex"),
+    types = c("nodematch", "nodemix")
+  )
+  ergms |>
+    plot_ergm_coef(
+      models = "network ~ edges + nodematch('site') + nodemix('genetic_sex', levels2 = -1)"
+    ) |>
     print()
 }

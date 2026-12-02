@@ -157,10 +157,36 @@ ergm_pairwise <- function(
     tran = "logit"
   )
 
-  graphics::pairs(
+  tab <- graphics::pairs(
     x = ergm_grid,
     type = "response",
     adjust = "tukey"
   ) |>
     tibble::as_tibble()
+  tab |>
+    dplyr::mutate(sign = add_stars(p.value)) |>
+    dplyr::select(-null, -df)
+}
+get_pairwise_gt <- function(tab) {
+  tab |>
+    gt::gt() |>
+    gt::fmt_number() |>
+    gt::fmt_scientific(p.value) |>
+    gt::tab_style_body(
+      columns = p.value,
+      style = gt::cell_fill(color = "lightblue"),
+      fn = function(x) x <= 0.05
+    ) |>
+    gt::cols_label(
+      contrast = "Contrast levels",
+      odds.ratio = "Odds Ratio",
+      z.ratio = "Ratio of Z-scores",
+      p.value = "P-value",
+      sign = ""
+    )
+}
+
+if (sys.nframe() == 5) {
+  ergms <- fit_ergms(example_network, "site", "nodemix")
+  ergm_pairwise(ergms[[1]], "site") |> get_pairwise_gt() |> print()
 }

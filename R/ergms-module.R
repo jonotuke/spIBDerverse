@@ -2,14 +2,17 @@
 #' @noRd
 ergmInput <- function(id, all_vars, g) {
   shiny::tagList(
-    shiny::checkboxGroupInput(
-      shiny::NS(id, "preds"),
-      "Select Predictors",
-      choices = all_vars
-    ) |>
-      hover_tooltip(
-        htmltools::HTML(
-          "Select the predictors to include in the model. 
+    bslib::accordion(
+      bslib::accordion_panel(
+        "Variable selection",
+        shiny::checkboxGroupInput(
+          shiny::NS(id, "preds"),
+          "Predictors variable(s)",
+          choices = all_vars
+        ) |>
+          hover_tooltip(
+            htmltools::HTML(
+              "Select the predictors to include in the model. 
           For each variable you can choose which level of complexity 
           to include. If a categorical value has only two levels, 
           then nodematch(diff) and nodemix are equivalent, and nodemix 
@@ -23,106 +26,108 @@ ergmInput <- function(id, all_vars, g) {
       which level is it) or nodemix (the combination of levels).
       <br><br>
         See https://doi.org/10.1093/genetics/iyag053 for full details."
+            )
+          ),
+        shiny::uiOutput(
+          shiny::NS(id, "pred_types")
+        ),
+        shiny::actionButton(
+          shiny::NS(id, "fit_models"),
+          "Fit models",
+          icon = shiny::icon("arrows-rotate"),
+          class = "btn-primary"
         )
       ),
-    shiny::uiOutput(
-      shiny::NS(id, "pred_types")
-    ),
-    shiny::radioButtons(
-      shiny::NS(id, "ergm_coef"),
-      label = "ERGM type",
-      choices = c(
-        "Coefficients" = "theta",
-        "Fold changes" = "phi"
-      ),
-      selected = "phi"
-    ) |>
-      hover_tooltip(
-        "Report model coefficients as just coefficients, or with the 
-        fold change effect of the variable."
-      ),
-    shiny::actionButton(
-      shiny::NS(id, "fit_models"),
-      "Fit models",
-      icon = shiny::icon("arrows-rotate"),
-      class = "btn-primary"
-    ),
-    shiny::radioButtons(
-      shiny::NS(id, "measure"),
-      label = "Measure",
-      choices = c(
-        "AIC",
-        "BIC"
-      ),
-      selected = "BIC"
-    ) |>
-      hover_tooltip(
-        "Use AIC or BIC for model selection. We suggest BIC 
+      bslib::accordion_panel(
+        "Model selection",
+
+        shiny::radioButtons(
+          shiny::NS(id, "measure"),
+          label = "Measure",
+          choices = c(
+            "AIC",
+            "BIC"
+          ),
+          selected = "BIC"
+        ) |>
+          hover_tooltip(
+            "Use AIC or BIC for model selection. We suggest BIC 
         based on a simulation study."
-      ),
-    shiny::checkboxInput(
-      shiny::NS(id, "top_5"),
-      label = "Show just top 5"
-    ),
-    shiny::sliderInput(
-      shiny::NS(id, "text_size"),
-      label = "Text size",
-      min = 5,
-      max = 20,
-      value = 8,
-    ),
-    shiny::sliderInput(
-      shiny::NS(id, "text_angle"),
-      label = "Text angle",
-      min = 0,
-      max = 90,
-      value = 90,
-      step = 15
-    ) |>
-      hover_tooltip(
-        "Change the angle at which the x-axis model names appear. 
+          ),
+        shiny::checkboxInput(
+          shiny::NS(id, "top_n"),
+          label = "Show top n models"
+        ),
+        shiny::numericInput(
+          shiny::NS(id, "n"),
+          label = "Number of models",
+          value = 5
+        ),
+        shiny::numericInput(
+          shiny::NS(id, "text_size"),
+          label = "Text size",
+          min = 5,
+          value = 8
+        ),
+        shiny::sliderInput(
+          shiny::NS(id, "text_angle"),
+          label = "Text angle",
+          min = 0,
+          max = 90,
+          value = 90,
+          step = 15
+        ) |>
+          hover_tooltip(
+            "Change the angle at which the x-axis model names appear. 
         Useful when long names make the model selection plot too small."
+          ),
+        shiny::checkboxInput(
+          shiny::NS(id, "abbr"),
+          label = "Abbreviate models"
+        ) |>
+          hover_tooltip(
+            "Shorten the model names on the model selection plot."
+          )
       ),
-    shiny::checkboxInput(
-      shiny::NS(id, "abbr"),
-      label = "Abbreviate models"
-    ) |>
-      hover_tooltip(
-        "Shorten the model names on the model selection plot."
-      ),
-    shiny::checkboxInput(
-      shiny::NS(id, "ergm_trim"),
-      label = "Trim coefficients",
-      value = TRUE
-    )
+      bslib::accordion_panel(
+        "Model output",
+        shiny::radioButtons(
+          shiny::NS(id, "ergm_coef"),
+          label = "Estimate to show in plot",
+          choices = c(
+            "Variable effect measure" = "theta",
+            "Change in log odds" = "phi"
+          ),
+          selected = "phi"
+        ) |>
+          hover_tooltip(
+            "Report model coefficients as just coefficients, or with the 
+        fold change effect of the variable."
+          ),
+        palette_chooser(
+          shiny::NS(id, "pal"),
+          type = "cat"
+        ),
+        shiny::checkboxInput(
+          shiny::NS(id, "ergm_trim"),
+          label = "Remove infinite estimates from plot",
+          value = TRUE
+        )
+      )
+    ),
   )
 }
 #' ergm output
 #' @noRd
 ergmOutput <- function(id) {
   shiny::tagList(
-    shiny::h4("ERGMs BIC"),
-    shiny::plotOutput(
-      shiny::NS(id, "ergm_aic_plot"),
-      height = "600px"
-    ),
-    shiny::actionButton(
-      shiny::NS(id, "bic_save"),
-      "Set as export plot"
-    ),
-    DT::dataTableOutput(
-      shiny::NS(id, "ergm_aic_tab")
-    ),
-    shiny::h4("ERGMs coefficients"),
-    shiny::plotOutput(
-      shiny::NS(id, "ergm_coef_plot")
+    shiny::uiOutput(
+      shiny::NS(id, "bic")
     ),
     shiny::uiOutput(
-      shiny::NS(id, "coef_save_ui")
-    ),
-    gt::gt_output({
-      shiny::NS(id, "ergm_coef_tab")
-    })
+      shiny::NS(id, "coef")
+    )
+
     # shiny::verbatimTextOutput(
     #   shiny::NS(id, "debug")
     # )
@@ -181,6 +186,39 @@ ergmServer <- function(id, r) {
         ergm_bic()[s, , drop = FALSE] |> dplyr::pull(Model)
       }
     })
+    output$bic <- shiny::renderUI({
+      shiny::req(ergm())
+      shiny::tagList(
+        shiny::h4("ERGMs"),
+        shiny::plotOutput(
+          shiny::NS(id, "ergm_aic_plot"),
+          height = "600px"
+        ),
+        shiny::actionButton(
+          shiny::NS(id, "bic_save"),
+          "Set as export plot"
+        ),
+        DT::dataTableOutput(
+          shiny::NS(id, "ergm_aic_tab")
+        )
+      )
+    })
+    output$coef <- shiny::renderUI({
+      shiny::req(selected_rows_data())
+      shiny::tagList(
+        shiny::h4("ERGMs coefficients"),
+        shiny::plotOutput(
+          shiny::NS(id, "ergm_coef_plot")
+        ),
+        shiny::uiOutput(
+          shiny::NS(id, "coef_save_ui")
+        ),
+        shiny::h4("Coefficients table"),
+        gt::gt_output({
+          shiny::NS(id, "ergm_coef_tab")
+        })
+      )
+    })
     bic_plot <- shiny::reactive({
       plot_ergm_bic(
         ergm(),
@@ -188,7 +226,8 @@ ergmServer <- function(id, r) {
         text_angle = input$text_angle,
         abbr = input$abbr,
         measure = input$measure,
-        top_5 = input$top_5
+        top_n = input$top_n,
+        n = input$n
       )
     })
     output$ergm_aic_plot <- shiny::renderPlot({
@@ -199,7 +238,8 @@ ergmServer <- function(id, r) {
         ergm(),
         type = input$ergm_coef,
         trim = input$ergm_trim,
-        models = selected_rows_data()
+        models = selected_rows_data(),
+        pal = input$pal
       )
     })
     output$ergm_coef_plot <- shiny::renderPlot({
@@ -219,16 +259,7 @@ ergmServer <- function(id, r) {
         ergm(),
         models = selected_rows_data()
       ) |>
-        gt::gt() |>
-        gt::fmt_number() |>
-        gt::fmt_scientific("p.value") |>
-        gt::tab_style(
-          style = list(
-            gt::cell_fill(color = "grey80"),
-            gt::cell_text(weight = "bold")
-          ),
-          locations = gt::cells_row_groups()
-        )
+        get_ergm_coef_gt()
     })
     shiny::observeEvent(r$full_network(), {
       shiny::updateCheckboxGroupInput(
@@ -387,6 +418,7 @@ ergmApp <- function(network_input) {
   })
 
   ui <- shiny::fluidPage(
+    theme = bslib::bs_theme(version = 5),
     ergmInput("ergm", all_vars, network_input),
     shiny::verbatimTextOutput(outputId = "debug"),
     ergmOutput("ergm"),
