@@ -13,25 +13,25 @@ spatialergmInput <- function(id, all_vars, cat_vars) {
   shiny::tagList(
     shiny::selectInput(
       ns("lat"),
-      label = "Choose latitude column",
+      label = "Latitude variable",
       choices = c("none", all_vars),
       selected = "none"
     ),
     shiny::selectInput(
       ns("long"),
-      label = "Choose longitude column",
+      label = "Longitude variable",
       choices = c("none", all_vars),
       selected = "none"
     ),
     shiny::selectInput(
       ns("pred"),
-      label = "Select predictor",
+      label = "Variable of interest",
       choices = c("none", all_vars),
       selected = "none"
     ),
     shiny::selectInput(
       ns("pal"),
-      label = "Choose palette",
+      label = "Palette",
       choices = spatialergm_pal_choices(),
       selected = "default"
     ),
@@ -113,7 +113,8 @@ spatialergmServer <- function(id, r) {
       if (input$pred == "none" || pred_is_numeric()) {
         return(NULL)
       }
-      ergm_pairwise(ergm(), input$pred)
+      ergm_pairwise(ergm(), input$pred) |>
+        get_pairwise_gt()
     })
 
     # Largest distance in the predictions, rounded up to a whole km

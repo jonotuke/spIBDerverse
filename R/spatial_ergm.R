@@ -208,8 +208,8 @@ predict_spatial_ergm <- function(
 
         switch(
           term_type,
-          match = ifelse(same, "match", "not-match"),
-          match_diff = ifelse(same, v_tail, "not-match"),
+          match = ifelse(same, "Match", "No Match"),
+          match_diff = ifelse(same, v_tail, "No Match"),
           paste(pmin(v_tail, v_head), pmax(v_tail, v_head), sep = "/")
         )
       }
@@ -456,10 +456,7 @@ plot_spatial_ergm <- function(
     ) +
     pal_scale("fill", pal, type = "discrete", name = legend_name, guide = guide)
 
-  # Zoom the x-axis without dropping data, so ribbons/lines aren't clipped
-  if (!is.null(x_lim)) {
-    plt <- plt + ggplot2::coord_cartesian(xlim = x_lim)
-  }
+  plt <- plt + ggplot2::coord_cartesian(xlim = x_lim, expand = FALSE)
 
   plt
 }
@@ -467,11 +464,12 @@ plot_spatial_ergm <- function(
 
 if (sys.nframe() == 5) {
   fit_spatial_ergm(
-    example_network,
-    "lat",
-    "long",
-    pred = "lat"
+    example_network_2,
+    "Latitude",
+    "Longitude",
+    pred = "site"
   ) |>
-    ergm_pairwise("lat") |>
+    predict_spatial_ergm(N = 100) |>
+    plot_spatial_ergm(x_lim = c(0, 5)) |>
     print()
 }

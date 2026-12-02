@@ -116,10 +116,10 @@ ergm_pairwise <- function(
       base::return(cell_pairs)
     }
     if (base::all(is_match[in_cell])) {
-      base::return("match")
+      base::return("Match")
     }
     if (!base::any(is_match[in_cell])) {
-      base::return("no match")
+      base::return("No Match")
     }
     base::paste(cell_pairs, collapse = ", ")
   }
@@ -130,7 +130,7 @@ ergm_pairwise <- function(
     FUN.VALUE = base::character(length = 1)
   )
 
-  label_order <- base::order(cell_labels == "no match")
+  label_order <- base::order(cell_labels == "No Match")
   cells <- cells[label_order]
   cell_labels <- cell_labels[label_order]
   cell_stats <- target_stats[
