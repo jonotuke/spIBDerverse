@@ -24,3 +24,4 @@ makefile
 ^vignettes/articles/*_files$
 ^vignettes/articles$
 ^submissions$
+^figs$

@@ -16,7 +16,8 @@ knitr::opts_chunk$set(
 )
 ```
 
-# spIBDerverse
+
+# spIBDerverse <a href="https://jonotuke.github.io/spIBDerverse/"><img src="man/figures/logo.png" align="right" height="138" alt="spIBDerverse website" /></a>
 
 <!-- badges: start -->
 [![R-CMD-check](https://github.com/jonotuke/spIBDerverse/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/jonotuke/spIBDerverse/actions/workflows/R-CMD-check.yaml)
