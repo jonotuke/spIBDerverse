@@ -386,7 +386,7 @@ make_ergm_ui <- function(
       ),
       shiny::selectizeInput(
         shiny::NS(id, nodemix_levels_id(label)),
-        label = paste(pred, "- nodemix levels"),
+        label = paste(pred, "baseline comparison level"),
         choices = var_levels,
         selected = intersect(selected_levels, var_levels),
         multiple = TRUE,
