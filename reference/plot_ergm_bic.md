@@ -2,21 +2,9 @@
 
 Final version is based on BR's version
 
-Final version is based on BR's version
-
 ## Usage
 
 ``` r
-plot_ergm_bic(
-  ergms,
-  text_size = 10,
-  text_angle = 90,
-  abbr = FALSE,
-  measure = "BIC",
-  top_n = FALSE,
-  n = 5
-)
-
 plot_ergm_bic(
   ergms,
   text_size = 10,
@@ -62,17 +50,9 @@ plot_ergm_bic(
 
 plot
 
-plot
-
 ## Examples
 
 ``` r
-ergms <- example_network |>
-  fit_ergms(
-    preds = c("site", "genetic_sex"),
-    types = c("nodematch", "nodemix"))
-plot_ergm_bic(ergms) |> print()
-
 ergms <- example_network |>
   fit_ergms(
     preds = c("site", "genetic_sex"),
