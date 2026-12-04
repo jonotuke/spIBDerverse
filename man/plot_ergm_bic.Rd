@@ -13,16 +13,6 @@ plot_ergm_bic(
   top_n = FALSE,
   n = 5
 )
-
-plot_ergm_bic(
-  ergms,
-  text_size = 10,
-  text_angle = 90,
-  abbr = FALSE,
-  measure = "BIC",
-  top_n = FALSE,
-  n = 5
-)
 }
 \arguments{
 \item{ergms}{a list of ergms}
@@ -41,20 +31,11 @@ plot_ergm_bic(
 }
 \value{
 plot
-
-plot
 }
 \description{
 Final version is based on BR's version
-
-Final version is based on BR's version
 }
 \examples{
-ergms <- example_network |>
-  fit_ergms(
-    preds = c("site", "genetic_sex"),
-    types = c("nodematch", "nodemix"))
-plot_ergm_bic(ergms) |> print()
 ergms <- example_network |>
   fit_ergms(
     preds = c("site", "genetic_sex"),
